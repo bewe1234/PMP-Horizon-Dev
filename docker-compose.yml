@@ -1,0 +1,252 @@
+version: "3.9"
+
+# ═══════════════════════════════════════════════════════════════
+#  PMP Horizon — docker-compose.yml (Root Monorepo)
+#  Jalankan dari root: docker compose up -d
+# ═══════════════════════════════════════════════════════════════
+
+x-logging: &default-logging
+  driver: "json-file"
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+
+  # ─────────────────────────────────────────────
+  #  INFRASTRUCTURE
+  # ─────────────────────────────────────────────
+
+  db:
+    image: postgres:16-alpine
+    container_name: pmp_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${DB_USER:-pmp_user}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-pmp_password}
+      POSTGRES_DB: ${DB_NAME:-pmp_horizon}
+    ports:
+      - "${DB_PORT:-5432}:5432"
+    volumes:
+      - pmp_pgdata:/var/lib/postgresql/data
+      - ./infra/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-pmp_user} -d ${DB_NAME:-pmp_horizon}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    logging: *default-logging
+    networks:
+      - pmp_internal
+
+  redis:
+    image: redis:7-alpine
+    container_name: pmp_redis
+    restart: unless-stopped
+    command: redis-server --appendonly yes --maxmemory 256mb --maxmemory-policy allkeys-lru
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    volumes:
+      - pmp_redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    logging: *default-logging
+    networks:
+      - pmp_internal
+
+  # ─────────────────────────────────────────────
+  #  BACKEND
+  # ─────────────────────────────────────────────
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: pmp_backend
+    restart: unless-stopped
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+    ports:
+      - "${BACKEND_PORT:-8000}:8000"
+    env_file:
+      - ./backend/.env
+    environment:
+      DATABASE_URL: postgresql+asyncpg://${DB_USER:-pmp_user}:${DB_PASSWORD:-pmp_password}@db:5432/${DB_NAME:-pmp_horizon}
+      REDIS_URL: redis://redis:6379/0
+      CELERY_BROKER_URL: redis://redis:6379/1
+    volumes:
+      - ./backend:/app
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    logging: *default-logging
+    networks:
+      - pmp_internal
+      - pmp_external
+
+  # ─────────────────────────────────────────────
+  #  CELERY WORKERS
+  # ─────────────────────────────────────────────
+
+  celery-worker:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: pmp_celery_worker
+    restart: unless-stopped
+    command: celery -A app.workers.celery_app worker --loglevel=info --concurrency=4
+    env_file:
+      - ./backend/.env
+    environment:
+      DATABASE_URL: postgresql+asyncpg://${DB_USER:-pmp_user}:${DB_PASSWORD:-pmp_password}@db:5432/${DB_NAME:-pmp_horizon}
+      REDIS_URL: redis://redis:6379/0
+      CELERY_BROKER_URL: redis://redis:6379/1
+      CELERY_RESULT_BACKEND: redis://redis:6379/2
+    volumes:
+      - ./backend:/app
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      backend:
+        condition: service_healthy
+    logging: *default-logging
+    networks:
+      - pmp_internal
+
+  celery-beat:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: pmp_celery_beat
+    restart: unless-stopped
+    command: celery -A app.workers.celery_app beat --loglevel=info --scheduler=celery.beat.PersistentScheduler
+    env_file:
+      - ./backend/.env
+    environment:
+      DATABASE_URL: postgresql+asyncpg://${DB_USER:-pmp_user}:${DB_PASSWORD:-pmp_password}@db:5432/${DB_NAME:-pmp_horizon}
+      REDIS_URL: redis://redis:6379/0
+      CELERY_BROKER_URL: redis://redis:6379/1
+    volumes:
+      - ./backend:/app
+      - pmp_celery_beat:/app/celerybeat-schedule
+    depends_on:
+      - celery-worker
+    logging: *default-logging
+    networks:
+      - pmp_internal
+
+  # ─────────────────────────────────────────────
+  #  FRONTEND (User App)
+  # ─────────────────────────────────────────────
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      target: development          # multi-stage: development | production
+    container_name: pmp_frontend
+    restart: unless-stopped
+    command: npm run dev
+    ports:
+      - "${FRONTEND_PORT:-3000}:3000"
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:${BACKEND_PORT:-8000}
+      NEXT_PUBLIC_APP_NAME: PMP Horizon
+      WATCHPACK_POLLING: "true"    # hot reload di Docker
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules          # exclude node_modules dari mount
+      - /app/.next                 # exclude .next cache
+    depends_on:
+      backend:
+        condition: service_healthy
+    logging: *default-logging
+    networks:
+      - pmp_external
+
+  # ─────────────────────────────────────────────
+  #  BACKOFFICE (Admin App)
+  # ─────────────────────────────────────────────
+
+  backoffice:
+    build:
+      context: ./backoffice
+      dockerfile: Dockerfile
+      target: development
+    container_name: pmp_backoffice
+    restart: unless-stopped
+    command: npm run dev
+    ports:
+      - "${BACKOFFICE_PORT:-3001}:3000"
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:${BACKEND_PORT:-8000}
+      NEXT_PUBLIC_APP_NAME: PMP Horizon — Admin
+      WATCHPACK_POLLING: "true"
+    volumes:
+      - ./backoffice:/app
+      - /app/node_modules
+      - /app/.next
+    depends_on:
+      backend:
+        condition: service_healthy
+    logging: *default-logging
+    networks:
+      - pmp_external
+
+  # ─────────────────────────────────────────────
+  #  NGINX (Reverse Proxy)
+  #  Comment out jika tidak butuh saat dev lokal
+  # ─────────────────────────────────────────────
+
+  # nginx:
+  #   image: nginx:1.25-alpine
+  #   container_name: pmp_nginx
+  #   restart: unless-stopped
+  #   ports:
+  #     - "80:80"
+  #     - "443:443"
+  #   volumes:
+  #     - ./infra/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+  #     - ./infra/nginx/certs:/etc/nginx/certs:ro
+  #   depends_on:
+  #     - backend
+  #     - frontend
+  #     - backoffice
+  #   networks:
+  #     - pmp_external
+
+# ─────────────────────────────────────────────
+#  NETWORKS
+# ─────────────────────────────────────────────
+
+networks:
+  pmp_internal:
+    # Hanya untuk komunikasi antar service backend (db, redis, celery)
+    driver: bridge
+    internal: true
+  pmp_external:
+    # Untuk service yang perlu akses keluar (frontend, backend API)
+    driver: bridge
+
+# ─────────────────────────────────────────────
+#  VOLUMES
+# ─────────────────────────────────────────────
+
+volumes:
+  pmp_pgdata:
+    driver: local
+  pmp_redisdata:
+    driver: local
+  pmp_celery_beat:
+    driver: local

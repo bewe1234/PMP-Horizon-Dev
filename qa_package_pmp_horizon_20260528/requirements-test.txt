@@ -1,0 +1,27 @@
+# QA Test Dependencies — PMP Horizon 20260528
+# Install: pip install -r requirements-test.txt
+
+# Core
+pytest==8.3.5
+pytest-asyncio==0.24.0
+pytest-cov==6.0.0
+pytest-xdist==3.6.1          # parallel test execution
+pytest-timeout==2.3.1
+
+# HTTP
+httpx==0.28.1                 # async HTTP client for FastAPI TestClient
+
+# Database
+aiosqlite==0.20.0             # SQLite async driver for isolated tests
+# OR for PostgreSQL tests:
+# asyncpg==0.30.0
+
+# Async
+anyio==4.7.0
+
+# Reporting
+pytest-html==4.1.1
+
+# Dev
+python-dotenv==1.0.1
+faker==33.3.0                 # realistic test data generation

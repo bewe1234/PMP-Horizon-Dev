@@ -1,0 +1,1017 @@
+{
+  "info": {
+    "_postman_id": "pmp-horizon-qa-20260528",
+    "name": "PMP Horizon — QA Collection 20260528",
+    "description": "Koleksi API lengkap untuk QA testing PMP Horizon.\n\nBase URL: {{base_url}} (default: http://localhost:8001)\n\nWorkflow:\n1. Login sebagai admin → token tersimpan otomatis\n2. Jalankan test sesuai folder\n3. Gunakan Collection Runner untuk batch test\n\nRole yang tersedia:\n- super_admin_qa@pindad.co.id\n- admin_qa@pindad.co.id\n- manager_qa@pindad.co.id\n- employee_qa@pindad.co.id\n- viewer_qa@pindad.co.id\nPassword semua: QAPassword123!",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {"key": "base_url",    "value": "http://localhost:8001", "type": "string"},
+    {"key": "api_prefix",  "value": "/api/v1",               "type": "string"},
+    {"key": "token",       "value": "",                       "type": "string"},
+    {"key": "admin_token", "value": "",                       "type": "string"},
+    {"key": "mgr_token",   "value": "",                       "type": "string"},
+    {"key": "emp_token",   "value": "",                       "type": "string"},
+    {"key": "vw_token",    "value": "",                       "type": "string"},
+    {"key": "rkap_id",     "value": "",                       "type": "string"},
+    {"key": "rkap_item_id","value": "",                       "type": "string"},
+    {"key": "division_id", "value": "",                       "type": "string"},
+    {"key": "position_id", "value": "",                       "type": "string"},
+    {"key": "user_id",     "value": "",                       "type": "string"},
+    {"key": "kpi_id",      "value": "",                       "type": "string"},
+    {"key": "kpi_target_id","value": "",                      "type": "string"},
+    {"key": "wc_id",       "value": "",                       "type": "string"},
+    {"key": "wc_psn_id",   "value": "",                       "type": "string"},
+    {"key": "wc_pmn_id",   "value": "",                       "type": "string"},
+    {"key": "wc_tl_id",    "value": "",                       "type": "string"}
+  ],
+  "item": [
+
+    {
+      "name": "00 — Health",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/health",
+            "description": "Endpoint health check sistem."
+          },
+          "event": [{"listen": "test","script": {"type": "text/javascript","exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "pm.test('Has status field', () => { const json = pm.response.json(); pm.expect(json).to.have.property('status'); });"
+          ]}}]
+        },
+        {
+          "name": "OpenAPI Docs",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/docs",
+            "description": "Swagger UI — harus 200."
+          },
+          "event": [{"listen": "test","script": {"type": "text/javascript","exec": [
+            "pm.test('Swagger UI accessible', () => pm.response.to.have.status(200));"
+          ]}}]
+        }
+      ]
+    },
+
+    {
+      "name": "01 — Auth",
+      "item": [
+        {
+          "name": "Login as Admin",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}{{api_prefix}}/auth/login",
+            "header": [{"key": "Content-Type","value": "application/x-www-form-urlencoded"}],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {"key": "username","value": "admin_qa@pindad.co.id"},
+                {"key": "password","value": "QAPassword123!"}
+              ]
+            }
+          },
+          "event": [{"listen": "test","script": {"type": "text/javascript","exec": [
+            "pm.test('Login OK', () => pm.response.to.have.status(200));",
+            "const j = pm.response.json();",
+            "pm.test('Has access_token', () => pm.expect(j).to.have.property('access_token'));",
+            "pm.collectionVariables.set('token', j.access_token);",
+            "pm.collectionVariables.set('admin_token', j.access_token);",
+            "pm.test('token_type is bearer', () => pm.expect(j.token_type.toLowerCase()).to.eql('bearer'));"
+          ]}}]
+        },
+        {
+          "name": "Login as Manager",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}{{api_prefix}}/auth/login",
+            "header": [{"key": "Content-Type","value": "application/x-www-form-urlencoded"}],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {"key": "username","value": "manager_qa@pindad.co.id"},
+                {"key": "password","value": "QAPassword123!"}
+              ]
+            }
+          },
+          "event": [{"listen": "test","script": {"type": "text/javascript","exec": [
+            "pm.test('Manager login OK', () => pm.response.to.have.status(200));",
+            "pm.collectionVariables.set('mgr_token', pm.response.json().access_token);"
+          ]}}]
+        },
+        {
+          "name": "Login as Employee",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}{{api_prefix}}/auth/login",
+            "header": [{"key": "Content-Type","value": "application/x-www-form-urlencoded"}],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {"key": "username","value": "employee_qa@pindad.co.id"},
+                {"key": "password","value": "QAPassword123!"}
+              ]
+            }
+          },
+          "event": [{"listen": "test","script": {"type": "text/javascript","exec": [
+            "pm.test('Employee login OK', () => pm.response.to.have.status(200));",
+            "pm.collectionVariables.set('emp_token', pm.response.json().access_token);"
+          ]}}]
+        },
+        {
+          "name": "Login as Viewer",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}{{api_prefix}}/auth/login",
+            "header": [{"key": "Content-Type","value": "application/x-www-form-urlencoded"}],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {"key": "username","value": "viewer_qa@pindad.co.id"},
+                {"key": "password","value": "QAPassword123!"}
+              ]
+            }
+          },
+          "event": [{"listen": "test","script": {"type": "text/javascript","exec": [
+            "pm.test('Viewer login OK', () => pm.response.to.have.status(200));",
+            "pm.collectionVariables.set('vw_token', pm.response.json().access_token);"
+          ]}}]
+        },
+        {
+          "name": "Login Wrong Password → 401",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}{{api_prefix}}/auth/login",
+            "header": [{"key": "Content-Type","value": "application/x-www-form-urlencoded"}],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {"key": "username","value": "admin_qa@pindad.co.id"},
+                {"key": "password","value": "WrongPassword!"}
+              ]
+            }
+          },
+          "event": [{"listen": "test","script": {"type": "text/javascript","exec": [
+            "pm.test('Wrong password returns 401', () => pm.response.to.have.status(401));"
+          ]}}]
+        },
+        {
+          "name": "GET /auth/me",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}{{api_prefix}}/auth/me",
+            "header": [{"key": "Authorization","value": "Bearer {{token}}"}]
+          },
+          "event": [{"listen": "test","script": {"type": "text/javascript","exec": [
+            "pm.test('Me returns 200', () => pm.response.to.have.status(200));",
+            "const j = pm.response.json();",
+            "pm.test('Has id and email', () => { pm.expect(j).to.have.property('id'); pm.expect(j).to.have.property('email'); });",
+            "pm.collectionVariables.set('user_id', j.id);"
+          ]}}]
+        },
+        {
+          "name": "No Token → 401",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}{{api_prefix}}/auth/me"
+          },
+          "event": [{"listen": "test","script": {"type": "text/javascript","exec": [
+            "pm.test('No token returns 401', () => pm.response.to.have.status(401));"
+          ]}}]
+        }
+      ]
+    },
+
+    {
+      "name": "02 — Users",
+      "item": [
+        {
+          "name": "List Users",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}{{api_prefix}}/users",
+            "header": [{"key": "Authorization","value": "Bearer {{token}}"}]
+          },
+          "event": [{"listen": "test","script": {"type": "text/javascript","exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "const j = pm.response.json();",
+            "pm.test('Has items', () => pm.expect(j).to.have.property('items'));",
+            "pm.test('Has total', () => pm.expect(j).to.have.property('total'));"
+          ]}}]
+        },
+        {
+          "name": "List Users with Pagination",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}{{api_prefix}}/users?page=1&size=5",
+              "query": [{"key": "page","value": "1"},{"key": "size","value": "5"}]
+            },
+            "header": [{"key": "Authorization","value": "Bearer {{token}}"}]
+          },
+          "event": [{"listen": "test","script": {"type": "text/javascript","exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "pm.test('Max 5 items', () => pm.expect(pm.response.json().items.length).to.be.lte(5));"
+          ]}}]
+        },
+        {
+          "name": "Create User (Admin)",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}{{api_prefix}}/users",
+            "header": [
+              {"key": "Authorization","value": "Bearer {{token}}"},
+              {"key": "Content-Type","value": "application/json"}
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\": \"postman_user@pindad.co.id\", \"full_name\": \"Postman Test User\", \"employee_id\": \"PM-001\", \"role\": \"employee\", \"password\": \"Pass1234!\", \"division_id\": \"{{division_id}}\"}"
+            }
+          },
+          "event": [{"listen": "test","script": {"type": "text/javascript","exec": [
+            "pm.test('Status 201', () => pm.response.to.have.status(201));",
+            "const j = pm.response.json();",
+            "pm.test('Role is employee', () => pm.expect(j.role).to.eql('employee'));",
+            "pm.collectionVariables.set('created_user_id', j.id);"
+          ]}}]
+        },
+        {
+          "name": "Get User by ID",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}{{api_prefix}}/users/{{user_id}}",
+            "header": [{"key": "Authorization","value": "Bearer {{token}}"}]
+          },
+          "event": [{"listen": "test","script": {"type": "text/javascript","exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));"
+          ]}}]
+        },
+        {
+          "name": "Viewer Cannot List Users → 403",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}{{api_prefix}}/users",
+            "header": [{"key": "Authorization","value": "Bearer {{vw_token}}"}]
+          },
+          "event": [{"listen": "test","script": {"type": "text/javascript","exec": [
+            "pm.test('Viewer gets 403', () => pm.response.to.have.status(403));"
+          ]}}]
+        }
+      ]
+    },
+
+    {
+      "name": "03 — Divisions",
+      "item": [
+        {
+          "name": "List Divisions",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}{{api_prefix}}/divisions",
+            "header": [{"key": "Authorization","value": "Bearer {{token}}"}]
+          },
+          "event": [{"listen": "test","script": {"type": "text/javascript","exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "const j = pm.response.json();",
+            "if(j.items && j.items.length > 0) pm.collectionVariables.set('division_id', j.items[0].id);"
+          ]}}]
+        },
+        {
+          "name": "Create Division",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}{{api_prefix}}/divisions",
+            "header": [
+              {"key": "Authorization","value": "Bearer {{token}}"},
+              {"key": "Content-Type","value": "application/json"}
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\": \"Divisi Postman Test\", \"code\": \"DIV-PM-001\", \"description\": \"Dibuat via Postman\"}"
+            }
+          },
+          "event": [{"listen": "test","script": {"type": "text/javascript","exec": [
+            "pm.test('Status 201', () => pm.response.to.have.status(201));",
+            "pm.collectionVariables.set('division_id', pm.response.json().id);"
+          ]}}]
+        },
+        {
+          "name": "Get Division by ID",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}{{api_prefix}}/divisions/{{division_id}}",
+            "header": [{"key": "Authorization","value": "Bearer {{token}}"}]
+          },
+          "event": [{"listen": "test","script": {"type": "text/javascript","exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));"
+          ]}}]
+        },
+        {
+          "name": "Update Division",
+          "request": {
+            "method": "PATCH",
+            "url": "{{base_url}}{{api_prefix}}/divisions/{{division_id}}",
+            "header": [
+              {"key": "Authorization","value": "Bearer {{token}}"},
+              {"key": "Content-Type","value": "application/json"}
+            ],
+            "body": {"mode": "raw","raw": "{\"description\": \"Updated via Postman\"}"}
+          },
+          "event": [{"listen": "test","script": {"type": "text/javascript","exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));"
+          ]}}]
+        },
+        {
+          "name": "Employee Cannot Create Division → 403",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}{{api_prefix}}/divisions",
+            "header": [
+              {"key": "Authorization","value": "Bearer {{emp_token}}"},
+              {"key": "Content-Type","value": "application/json"}
+            ],
+            "body": {"mode": "raw","raw": "{\"name\": \"Forbidden Div\", \"code\": \"FORB\"}"}
+          },
+          "event": [{"listen": "test","script": {"type": "text/javascript","exec": [
+            "pm.test('Employee gets 403', () => pm.response.to.have.status(403));"
+          ]}}]
+        }
+      ]
+    },
+
+    {
+      "name": "04 — Positions",
+      "item": [
+        {
+          "name": "List Positions",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}{{api_prefix}}/positions",
+            "header": [{"key": "Authorization","value": "Bearer {{token}}"}]
+          },
+          "event": [{"listen": "test","script": {"type": "text/javascript","exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));"
+          ]}}]
+        },
+        {
+          "name": "Create Position",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}{{api_prefix}}/positions",
+            "header": [
+              {"key": "Authorization","value": "Bearer {{token}}"},
+              {"key": "Content-Type","value": "application/json"}
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"title\": \"Jabatan Postman\", \"code\": \"POS-PM-001\", \"level\": 5, \"division_id\": \"{{division_id}}\"}"
+            }
+          },
+          "event": [{"listen": "test","script": {"type": "text/javascript","exec": [
+            "pm.test('Status 201', () => pm.response.to.have.status(201));",
+            "pm.collectionVariables.set('position_id', pm.response.json().id);"
+          ]}}]
+        },
+        {
+          "name": "Invalid Level → 422",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}{{api_prefix}}/positions",
+            "header": [
+              {"key": "Authorization","value": "Bearer {{token}}"},
+              {"key": "Content-Type","value": "application/json"}
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"title\": \"Bad Level\", \"code\": \"POS-BAD\", \"level\": 99}"
+            }
+          },
+          "event": [{"listen": "test","script": {"type": "text/javascript","exec": [
+            "pm.test('Invalid level returns 422', () => pm.response.to.have.status(422));"
+          ]}}]
+        }
+      ]
+    },
+
+    {
+      "name": "05 — KPI Indicators",
+      "item": [
+        {
+          "name": "List KPI Indicators",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}{{api_prefix}}/kpi/indicators",
+            "header": [{"key": "Authorization","value": "Bearer {{token}}"}]
+          },
+          "event": [{"listen": "test","script": {"type": "text/javascript","exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "const j = pm.response.json();",
+            "pm.test('Has items + total', () => { pm.expect(j).to.have.property('items'); pm.expect(j).to.have.property('total'); });"
+          ]}}]
+        },
+        {
+          "name": "Create KPI Indicator",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}{{api_prefix}}/kpi/indicators",
+            "header": [
+              {"key": "Authorization","value": "Bearer {{token}}"},
+              {"key": "Content-Type","value": "application/json"}
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"code\": \"KPI-PM-001\", \"name\": \"Postman KPI Indicator\", \"category\": \"financial\", \"kpi_type\": \"quantitative\", \"unit\": \"%\", \"weight\": 20}"
+            }
+          },
+          "event": [{"listen": "test","script": {"type": "text/javascript","exec": [
+            "pm.test('Status 201', () => pm.response.to.have.status(201));",
+            "pm.collectionVariables.set('kpi_id', pm.response.json().id);"
+          ]}}]
+        },
+        {
+          "name": "Weight > 100 → 422",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}{{api_prefix}}/kpi/indicators",
+            "header": [
+              {"key": "Authorization","value": "Bearer {{token}}"},
+              {"key": "Content-Type","value": "application/json"}
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"code\": \"KPI-BAD\", \"name\": \"Bad Weight\", \"category\": \"financial\", \"kpi_type\": \"quantitative\", \"weight\": 150}"
+            }
+          },
+          "event": [{"listen": "test","script": {"type": "text/javascript","exec": [
+            "pm.test('Weight > 100 returns 422', () => pm.response.to.have.status(422));"
+          ]}}]
+        },
+        {
+          "name": "Update KPI Indicator",
+          "request": {
+            "method": "PATCH",
+            "url": "{{base_url}}{{api_prefix}}/kpi/indicators/{{kpi_id}}",
+            "header": [
+              {"key": "Authorization","value": "Bearer {{token}}"},
+              {"key": "Content-Type","value": "application/json"}
+            ],
+            "body": {"mode": "raw","raw": "{\"weight\": 25, \"description\": \"Updated via Postman\"}"}
+          },
+          "event": [{"listen": "test","script": {"type": "text/javascript","exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));"
+          ]}}]
+        },
+        {
+          "name": "Employee Cannot Create KPI → 403",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}{{api_prefix}}/kpi/indicators",
+            "header": [
+              {"key": "Authorization","value": "Bearer {{emp_token}}"},
+              {"key": "Content-Type","value": "application/json"}
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"code\": \"KPI-EMP\", \"name\": \"Forbidden\", \"category\": \"financial\", \"kpi_type\": \"quantitative\", \"weight\": 10}"
+            }
+          },
+          "event": [{"listen": "test","script": {"type": "text/javascript","exec": [
+            "pm.test('Employee gets 403', () => pm.response.to.have.status(403));"
+          ]}}]
+        }
+      ]
+    },
+
+    {
+      "name": "06 — KPI Targets",
+      "item": [
+        {
+          "name": "List KPI Targets",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}{{api_prefix}}/kpi/targets",
+            "header": [{"key": "Authorization","value": "Bearer {{token}}"}]
+          },
+          "event": [{"listen": "test","script": {"type": "text/javascript","exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));"
+          ]}}]
+        },
+        {
+          "name": "Create KPI Target",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}{{api_prefix}}/kpi/targets",
+            "header": [
+              {"key": "Authorization","value": "Bearer {{token}}"},
+              {"key": "Content-Type","value": "application/json"}
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"indicator_id\": \"{{kpi_id}}\", \"period\": \"quarterly\", \"period_year\": 2026, \"period_number\": 1, \"target_value\": 95.0, \"minimum_value\": 80.0, \"stretch_value\": 100.0}"
+            }
+          },
+          "event": [{"listen": "test","script": {"type": "text/javascript","exec": [
+            "pm.test('Status 201', () => pm.response.to.have.status(201));",
+            "pm.collectionVariables.set('kpi_target_id', pm.response.json().id);"
+          ]}}]
+        },
+        {
+          "name": "Period Number > 12 (monthly) → 422",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}{{api_prefix}}/kpi/targets",
+            "header": [
+              {"key": "Authorization","value": "Bearer {{token}}"},
+              {"key": "Content-Type","value": "application/json"}
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"indicator_id\": \"{{kpi_id}}\", \"period\": \"monthly\", \"period_year\": 2026, \"period_number\": 13, \"target_value\": 90.0}"
+            }
+          },
+          "event": [{"listen": "test","script": {"type": "text/javascript","exec": [
+            "pm.test('period_number 13 for monthly returns 422', () => pm.response.to.have.status(422));"
+          ]}}]
+        },
+        {
+          "name": "Update KPI Target",
+          "request": {
+            "method": "PATCH",
+            "url": "{{base_url}}{{api_prefix}}/kpi/targets/{{kpi_target_id}}",
+            "header": [
+              {"key": "Authorization","value": "Bearer {{token}}"},
+              {"key": "Content-Type","value": "application/json"}
+            ],
+            "body": {"mode": "raw","raw": "{\"target_value\": 97.5}"}
+          },
+          "event": [{"listen": "test","script": {"type": "text/javascript","exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "pm.test('target_value updated', () => pm.expect(parseFloat(pm.response.json().target_value)).to.eql(97.5));"
+          ]}}]
+        }
+      ]
+    },
+
+    {
+      "name": "07 — Work Cards",
+      "item": [
+        {
+          "name": "List Work Cards",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}{{api_prefix}}/work-cards",
+            "header": [{"key": "Authorization","value": "Bearer {{token}}"}]
+          },
+          "event": [{"listen": "test","script": {"type": "text/javascript","exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "pm.test('Has items', () => pm.expect(pm.response.json()).to.have.property('items'));"
+          ]}}]
+        },
+        {
+          "name": "Create Work Card (Manager)",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}{{api_prefix}}/work-cards",
+            "header": [
+              {"key": "Authorization","value": "Bearer {{mgr_token}}"},
+              {"key": "Content-Type","value": "application/json"}
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"title\": \"Postman Work Card #1\", \"description\": \"Dibuat via Postman\", \"priority\": \"high\", \"planned_start\": \"2026-06-01\", \"planned_end\": \"2026-06-15\"}"
+            }
+          },
+          "event": [{"listen": "test","script": {"type": "text/javascript","exec": [
+            "pm.test('Status 201', () => pm.response.to.have.status(201));",
+            "const j = pm.response.json();",
+            "pm.test('Status is draft', () => pm.expect(j.status).to.eql('draft'));",
+            "pm.collectionVariables.set('wc_id', j.id);"
+          ]}}]
+        },
+        {
+          "name": "Get Work Card by ID",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}{{api_prefix}}/work-cards/{{wc_id}}",
+            "header": [{"key": "Authorization","value": "Bearer {{token}}"}]
+          },
+          "event": [{"listen": "test","script": {"type": "text/javascript","exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));"
+          ]}}]
+        },
+        {
+          "name": "Update Work Card",
+          "request": {
+            "method": "PATCH",
+            "url": "{{base_url}}{{api_prefix}}/work-cards/{{wc_id}}",
+            "header": [
+              {"key": "Authorization","value": "Bearer {{mgr_token}}"},
+              {"key": "Content-Type","value": "application/json"}
+            ],
+            "body": {"mode": "raw","raw": "{\"priority\": \"critical\"}"}
+          },
+          "event": [{"listen": "test","script": {"type": "text/javascript","exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "pm.test('Priority updated', () => pm.expect(pm.response.json().priority).to.eql('critical'));"
+          ]}}]
+        },
+        {
+          "name": "Status: DRAFT → ASSIGNED",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}{{api_prefix}}/work-cards/{{wc_id}}/status",
+            "header": [
+              {"key": "Authorization","value": "Bearer {{mgr_token}}"},
+              {"key": "Content-Type","value": "application/json"}
+            ],
+            "body": {"mode": "raw","raw": "{\"status\": \"assigned\"}"}
+          },
+          "event": [{"listen": "test","script": {"type": "text/javascript","exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "pm.test('Status is assigned', () => pm.expect(pm.response.json().status).to.eql('assigned'));"
+          ]}}]
+        },
+        {
+          "name": "Status: ASSIGNED → IN_PROGRESS",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}{{api_prefix}}/work-cards/{{wc_id}}/status",
+            "header": [
+              {"key": "Authorization","value": "Bearer {{emp_token}}"},
+              {"key": "Content-Type","value": "application/json"}
+            ],
+            "body": {"mode": "raw","raw": "{\"status\": \"in_progress\"}"}
+          },
+          "event": [{"listen": "test","script": {"type": "text/javascript","exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "pm.test('Status is in_progress', () => pm.expect(pm.response.json().status).to.eql('in_progress'));"
+          ]}}]
+        },
+        {
+          "name": "Update Progress",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}{{api_prefix}}/work-cards/{{wc_id}}/progress",
+            "header": [
+              {"key": "Authorization","value": "Bearer {{emp_token}}"},
+              {"key": "Content-Type","value": "application/json"}
+            ],
+            "body": {"mode": "raw","raw": "{\"progress_pct\": 60, \"notes\": \"60% done via Postman\"}"}
+          },
+          "event": [{"listen": "test","script": {"type": "text/javascript","exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "pm.test('Progress is 60', () => pm.expect(pm.response.json().progress_pct).to.eql(60));"
+          ]}}]
+        },
+        {
+          "name": "Filter by Status=in_progress",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}{{api_prefix}}/work-cards?status=in_progress",
+              "query": [{"key": "status","value": "in_progress"}]
+            },
+            "header": [{"key": "Authorization","value": "Bearer {{token}}"}]
+          },
+          "event": [{"listen": "test","script": {"type": "text/javascript","exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "const items = pm.response.json().items;",
+            "pm.test('All items in_progress', () => items.forEach(i => pm.expect(i.status).to.eql('in_progress')));"
+          ]}}]
+        },
+        {
+          "name": "Viewer Cannot Create Work Card → 403",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}{{api_prefix}}/work-cards",
+            "header": [
+              {"key": "Authorization","value": "Bearer {{vw_token}}"},
+              {"key": "Content-Type","value": "application/json"}
+            ],
+            "body": {"mode": "raw","raw": "{\"title\": \"Forbidden\", \"priority\": \"low\", \"planned_start\": \"2026-06-01\", \"planned_end\": \"2026-06-10\"}"}
+          },
+          "event": [{"listen": "test","script": {"type": "text/javascript","exec": [
+            "pm.test('Viewer gets 403', () => pm.response.to.have.status(403));"
+          ]}}]
+        },
+
+        {
+          "name": "Create Work Card PSN",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}{{api_prefix}}/work-cards",
+            "header": [
+              {"key": "Authorization","value": "Bearer {{mgr_token}}"},
+              {"key": "Content-Type","value": "application/json"}
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"title\": \"[PSN] Pengembangan Sistem Persenjataan Strategis\", \"description\": \"Proyek Strategis Nasional sesuai Perpres\", \"priority\": \"critical\", \"project_type\": \"psn\", \"planned_start\": \"2026-06-01\", \"planned_end\": \"2026-09-30\"}"
+            }
+          },
+          "event": [{"listen": "test","script": {"type": "text/javascript","exec": [
+            "pm.test('Status 201', () => pm.response.to.have.status(201));",
+            "const j = pm.response.json();",
+            "pm.test('project_type is psn', () => pm.expect(j.project_type).to.eql('psn'));",
+            "pm.collectionVariables.set('wc_psn_id', j.id);"
+          ]}}]
+        },
+
+        {
+          "name": "Create Work Card PMN",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}{{api_prefix}}/work-cards",
+            "header": [
+              {"key": "Authorization","value": "Bearer {{mgr_token}}"},
+              {"key": "Content-Type","value": "application/json"}
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"title\": \"[PMN] Modernisasi Lini Produksi — Dana PMN APBN 2026\", \"description\": \"Penyertaan Modal Negara untuk modernisasi pabrik\", \"priority\": \"high\", \"project_type\": \"pmn\", \"planned_start\": \"2026-06-01\", \"planned_end\": \"2026-12-31\"}"
+            }
+          },
+          "event": [{"listen": "test","script": {"type": "text/javascript","exec": [
+            "pm.test('Status 201', () => pm.response.to.have.status(201));",
+            "const j = pm.response.json();",
+            "pm.test('project_type is pmn', () => pm.expect(j.project_type).to.eql('pmn'));",
+            "pm.collectionVariables.set('wc_pmn_id', j.id);"
+          ]}}]
+        },
+
+        {
+          "name": "Create Work Card Team Leader",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}{{api_prefix}}/work-cards",
+            "header": [
+              {"key": "Authorization","value": "Bearer {{mgr_token}}"},
+              {"key": "Content-Type","value": "application/json"}
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"title\": \"[TL] Penyusunan SOP Inspeksi Kualitas\", \"description\": \"Proyek internal dipimpin Team Leader\", \"priority\": \"medium\", \"project_type\": \"team_leader\", \"planned_start\": \"2026-06-01\", \"planned_end\": \"2026-07-15\"}"
+            }
+          },
+          "event": [{"listen": "test","script": {"type": "text/javascript","exec": [
+            "pm.test('Status 201', () => pm.response.to.have.status(201));",
+            "const j = pm.response.json();",
+            "pm.test('project_type is team_leader', () => pm.expect(j.project_type).to.eql('team_leader'));",
+            "pm.collectionVariables.set('wc_tl_id', j.id);"
+          ]}}]
+        },
+
+        {
+          "name": "Filter by project_type=psn",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}{{api_prefix}}/work-cards?project_type=psn",
+              "query": [{"key": "project_type","value": "psn"}]
+            },
+            "header": [{"key": "Authorization","value": "Bearer {{token}}"}]
+          },
+          "event": [{"listen": "test","script": {"type": "text/javascript","exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "const items = pm.response.json().items;",
+            "pm.test('All items have project_type=psn', () => items.forEach(i => pm.expect(i.project_type).to.eql('psn')));"
+          ]}}]
+        },
+
+        {
+          "name": "Filter by project_type=pmn",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}{{api_prefix}}/work-cards?project_type=pmn",
+              "query": [{"key": "project_type","value": "pmn"}]
+            },
+            "header": [{"key": "Authorization","value": "Bearer {{token}}"}]
+          },
+          "event": [{"listen": "test","script": {"type": "text/javascript","exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "const items = pm.response.json().items;",
+            "pm.test('All items have project_type=pmn', () => items.forEach(i => pm.expect(i.project_type).to.eql('pmn')));"
+          ]}}]
+        },
+
+        {
+          "name": "Filter by project_type=team_leader",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}{{api_prefix}}/work-cards?project_type=team_leader",
+              "query": [{"key": "project_type","value": "team_leader"}]
+            },
+            "header": [{"key": "Authorization","value": "Bearer {{token}}"}]
+          },
+          "event": [{"listen": "test","script": {"type": "text/javascript","exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "const items = pm.response.json().items;",
+            "pm.test('All items have project_type=team_leader', () => items.forEach(i => pm.expect(i.project_type).to.eql('team_leader')));"
+          ]}}]
+        },
+
+        {
+          "name": "Update project_type PSN → PMN",
+          "request": {
+            "method": "PATCH",
+            "url": "{{base_url}}{{api_prefix}}/work-cards/{{wc_psn_id}}",
+            "header": [
+              {"key": "Authorization","value": "Bearer {{mgr_token}}"},
+              {"key": "Content-Type","value": "application/json"}
+            ],
+            "body": {"mode": "raw","raw": "{\"project_type\": \"pmn\"}"}
+          },
+          "event": [{"listen": "test","script": {"type": "text/javascript","exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "pm.test('project_type updated to pmn', () => pm.expect(pm.response.json().project_type).to.eql('pmn'));"
+          ]}}]
+        },
+
+        {
+          "name": "Invalid project_type → 422",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}{{api_prefix}}/work-cards",
+            "header": [
+              {"key": "Authorization","value": "Bearer {{mgr_token}}"},
+              {"key": "Content-Type","value": "application/json"}
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"title\": \"Bad Type\", \"priority\": \"low\", \"project_type\": \"invalid_xyz\", \"planned_start\": \"2026-06-01\", \"planned_end\": \"2026-07-01\"}"
+            }
+          },
+          "event": [{"listen": "test","script": {"type": "text/javascript","exec": [
+            "pm.test('422 for invalid project_type', () => pm.response.to.have.status(422));"
+          ]}}]
+        }
+      ]
+    },
+
+    {
+      "name": "08 — RKAP",
+      "item": [
+        {
+          "name": "List RKAP",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}{{api_prefix}}/rkap",
+            "header": [{"key": "Authorization","value": "Bearer {{token}}"}]
+          },
+          "event": [{"listen": "test","script": {"type": "text/javascript","exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "const j = pm.response.json();",
+            "pm.test('Has items', () => pm.expect(j).to.have.property('items'));"
+          ]}}]
+        },
+        {
+          "name": "Create RKAP",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}{{api_prefix}}/rkap",
+            "header": [
+              {"key": "Authorization","value": "Bearer {{token}}"},
+              {"key": "Content-Type","value": "application/json"}
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"year\": 2026, \"title\": \"RKAP Postman 2026\", \"description\": \"Dibuat via Postman QA\", \"total_budget\": 2400000000000}"
+            }
+          },
+          "event": [{"listen": "test","script": {"type": "text/javascript","exec": [
+            "pm.test('Status 201', () => pm.response.to.have.status(201));",
+            "const j = pm.response.json();",
+            "pm.test('Status is pending', () => pm.expect(j.status).to.eql('pending'));",
+            "pm.test('item_count is 0', () => pm.expect(j.item_count).to.eql(0));",
+            "pm.collectionVariables.set('rkap_id', j.id);"
+          ]}}]
+        },
+        {
+          "name": "Get RKAP by ID",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}{{api_prefix}}/rkap/{{rkap_id}}",
+            "header": [{"key": "Authorization","value": "Bearer {{token}}"}]
+          },
+          "event": [{"listen": "test","script": {"type": "text/javascript","exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "const required = ['id', 'year', 'title', 'status', 'total_budget', 'item_count', 'created_at', 'updated_at'];",
+            "const j = pm.response.json();",
+            "required.forEach(f => pm.test(`Has field ${f}`, () => pm.expect(j).to.have.property(f)));"
+          ]}}]
+        },
+        {
+          "name": "Update RKAP Status → approved",
+          "request": {
+            "method": "PATCH",
+            "url": "{{base_url}}{{api_prefix}}/rkap/{{rkap_id}}",
+            "header": [
+              {"key": "Authorization","value": "Bearer {{token}}"},
+              {"key": "Content-Type","value": "application/json"}
+            ],
+            "body": {"mode": "raw","raw": "{\"status\": \"approved\"}"}
+          },
+          "event": [{"listen": "test","script": {"type": "text/javascript","exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "pm.test('Status is approved', () => pm.expect(pm.response.json().status).to.eql('approved'));"
+          ]}}]
+        },
+        {
+          "name": "Reset RKAP to pending",
+          "request": {
+            "method": "PATCH",
+            "url": "{{base_url}}{{api_prefix}}/rkap/{{rkap_id}}",
+            "header": [
+              {"key": "Authorization","value": "Bearer {{token}}"},
+              {"key": "Content-Type","value": "application/json"}
+            ],
+            "body": {"mode": "raw","raw": "{\"status\": \"pending\"}"}
+          },
+          "event": [{"listen": "test","script": {"type": "text/javascript","exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));"
+          ]}}]
+        },
+        {
+          "name": "List RKAP Items",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}{{api_prefix}}/rkap/{{rkap_id}}/items",
+            "header": [{"key": "Authorization","value": "Bearer {{token}}"}]
+          },
+          "event": [{"listen": "test","script": {"type": "text/javascript","exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));"
+          ]}}]
+        },
+        {
+          "name": "Create RKAP Item",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}{{api_prefix}}/rkap/{{rkap_id}}/items",
+            "header": [
+              {"key": "Authorization","value": "Bearer {{token}}"},
+              {"key": "Content-Type","value": "application/json"}
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"division_id\": \"{{division_id}}\", \"activity_name\": \"Pengadaan Postman Test\", \"budget_planned\": 500000000, \"budget_realized\": 0, \"q1_target\": 125000000, \"q2_target\": 125000000, \"q3_target\": 125000000, \"q4_target\": 125000000}"
+            }
+          },
+          "event": [{"listen": "test","script": {"type": "text/javascript","exec": [
+            "pm.test('Status 201', () => pm.response.to.have.status(201));",
+            "const j = pm.response.json();",
+            "pm.test('budget_planned correct', () => pm.expect(parseFloat(j.budget_planned)).to.eql(500000000));",
+            "pm.test('absorption_pct is 0', () => pm.expect(parseFloat(j.absorption_pct)).to.eql(0));",
+            "pm.collectionVariables.set('rkap_item_id', j.id);"
+          ]}}]
+        },
+        {
+          "name": "Update RKAP Item — budget_realized",
+          "request": {
+            "method": "PATCH",
+            "url": "{{base_url}}{{api_prefix}}/rkap/{{rkap_id}}/items/{{rkap_item_id}}",
+            "header": [
+              {"key": "Authorization","value": "Bearer {{token}}"},
+              {"key": "Content-Type","value": "application/json"}
+            ],
+            "body": {"mode": "raw","raw": "{\"budget_realized\": 250000000}"}
+          },
+          "event": [{"listen": "test","script": {"type": "text/javascript","exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "pm.test('absorption_pct = 50%', () => pm.expect(parseFloat(pm.response.json().absorption_pct)).to.be.closeTo(50.0, 0.1));"
+          ]}}]
+        },
+        {
+          "name": "Employee Cannot Create RKAP → 403",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}{{api_prefix}}/rkap",
+            "header": [
+              {"key": "Authorization","value": "Bearer {{emp_token}}"},
+              {"key": "Content-Type","value": "application/json"}
+            ],
+            "body": {"mode": "raw","raw": "{\"year\": 2020, \"title\": \"Forbidden RKAP\", \"total_budget\": 100}"}
+          },
+          "event": [{"listen": "test","script": {"type": "text/javascript","exec": [
+            "pm.test('Employee gets 403', () => pm.response.to.have.status(403));"
+          ]}}]
+        },
+        {
+          "name": "Manager Cannot Delete RKAP → 403",
+          "request": {
+            "method": "DELETE",
+            "url": "{{base_url}}{{api_prefix}}/rkap/{{rkap_id}}",
+            "header": [{"key": "Authorization","value": "Bearer {{mgr_token}}"}]
+          },
+          "event": [{"listen": "test","script": {"type": "text/javascript","exec": [
+            "pm.test('Manager gets 403', () => pm.response.to.have.status(403));"
+          ]}}]
+        }
+      ]
+    }
+
+  ]
+}

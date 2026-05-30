@@ -1,0 +1,826 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QA Checklist — PMP Horizon 20260528</title>
+<style>
+  :root {
+    --bg: #0f172a; --card: #1e293b; --border: #334155; --primary: #3b82f6;
+    --success: #10b981; --warning: #f59e0b; --danger: #ef4444;
+    --text: #e2e8f0; --muted: #94a3b8; --accent: #7c3aed;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', system-ui, sans-serif; font-size: 14px; line-height: 1.6; }
+
+  .page-header {
+    background: linear-gradient(135deg, #1e3a5f 0%, #0f172a 100%);
+    border-bottom: 2px solid var(--primary);
+    padding: 24px 32px; display: flex; justify-content: space-between; align-items: center;
+  }
+  .page-header h1 { font-size: 22px; font-weight: 700; color: #fff; }
+  .page-header h1 span { color: var(--primary); }
+  .meta { text-align: right; font-size: 12px; color: var(--muted); }
+  .meta strong { color: var(--text); }
+
+  .container { max-width: 1100px; margin: 0 auto; padding: 24px 32px; }
+
+  /* Summary stats */
+  .stats-row { display: flex; gap: 16px; margin-bottom: 28px; flex-wrap: wrap; }
+  .stat-card {
+    flex: 1; min-width: 140px; background: var(--card); border: 1px solid var(--border);
+    border-radius: 10px; padding: 16px 20px; text-align: center;
+  }
+  .stat-card .num { font-size: 28px; font-weight: 800; }
+  .stat-card .label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; margin-top: 4px; }
+  .stat-card.total .num { color: var(--primary); }
+  .stat-card.pass .num { color: var(--success); }
+  .stat-card.fail .num { color: var(--danger); }
+  .stat-card.pending .num { color: var(--warning); }
+
+  /* Progress bar */
+  .progress-wrap { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 16px 20px; margin-bottom: 28px; }
+  .progress-label { display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 13px; }
+  .progress-bar { height: 12px; background: var(--border); border-radius: 6px; overflow: hidden; }
+  .progress-fill { height: 100%; border-radius: 6px; transition: width 0.5s ease;
+    background: linear-gradient(90deg, var(--success) 0%, #059669 100%); }
+
+  /* Section */
+  .section { margin-bottom: 32px; }
+  .section-title {
+    display: flex; align-items: center; gap: 12px;
+    font-size: 15px; font-weight: 700; color: #fff;
+    background: var(--card); border: 1px solid var(--border); border-radius: 8px 8px 0 0;
+    padding: 12px 16px; border-bottom: 2px solid var(--primary);
+  }
+  .section-title .badge {
+    font-size: 11px; font-weight: 600; padding: 2px 10px; border-radius: 20px;
+    background: var(--primary); color: #fff;
+  }
+  .section-title .badge.rbac { background: var(--accent); }
+  .section-title .badge.smoke { background: var(--warning); color: #000; }
+
+  /* Table */
+  table { width: 100%; border-collapse: collapse; background: var(--card); }
+  th { background: #162032; color: var(--muted); font-size: 11px; font-weight: 600;
+    text-transform: uppercase; letter-spacing: 0.05em; padding: 10px 14px; text-align: left;
+    border-bottom: 1px solid var(--border); }
+  td { padding: 10px 14px; border-bottom: 1px solid #1e293b; vertical-align: top; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: rgba(59,130,246,0.05); }
+
+  .test-id { font-family: monospace; font-size: 12px; color: var(--muted); white-space: nowrap; }
+  .test-name { font-weight: 500; }
+  .test-desc { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .method { display: inline-block; font-family: monospace; font-size: 11px; font-weight: 700;
+    padding: 1px 6px; border-radius: 4px; }
+  .method.GET    { background: #052e16; color: #4ade80; }
+  .method.POST   { background: #172554; color: #60a5fa; }
+  .method.PATCH  { background: #422006; color: #fb923c; }
+  .method.DELETE { background: #450a0a; color: #f87171; }
+
+  /* Status select */
+  .status-cell { white-space: nowrap; }
+  select.status-sel {
+    background: #1e293b; color: var(--text); border: 1px solid var(--border);
+    border-radius: 6px; padding: 4px 8px; font-size: 12px; cursor: pointer;
+    outline: none; transition: border-color 0.2s;
+  }
+  select.status-sel:hover { border-color: var(--primary); }
+  select.status-sel.pass  { border-color: var(--success); color: var(--success); }
+  select.status-sel.fail  { border-color: var(--danger);  color: var(--danger); }
+  select.status-sel.skip  { border-color: var(--warning); color: var(--warning); }
+  select.status-sel.na    { border-color: var(--muted);   color: var(--muted); }
+
+  .notes-input {
+    background: #162032; color: var(--text); border: 1px solid var(--border);
+    border-radius: 6px; padding: 4px 8px; font-size: 12px; width: 100%; outline: none;
+    transition: border-color 0.2s;
+  }
+  .notes-input:focus { border-color: var(--primary); }
+
+  /* Priority tags */
+  .tag { display: inline-block; font-size: 10px; font-weight: 700; padding: 1px 8px;
+    border-radius: 20px; text-transform: uppercase; letter-spacing: 0.04em; }
+  .tag.smoke  { background: rgba(245,158,11,0.2); color: var(--warning); }
+  .tag.crud   { background: rgba(59,130,246,0.2); color: #60a5fa; }
+  .tag.rbac   { background: rgba(124,58,237,0.2); color: #a78bfa; }
+  .tag.integ  { background: rgba(16,185,129,0.2); color: var(--success); }
+
+  /* Actions */
+  .actions { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 28px; }
+  .btn {
+    padding: 8px 20px; border-radius: 8px; border: none; cursor: pointer;
+    font-size: 13px; font-weight: 600; transition: all 0.2s; display: flex; align-items: center; gap: 6px;
+  }
+  .btn-primary { background: var(--primary); color: #fff; }
+  .btn-primary:hover { background: #2563eb; }
+  .btn-success { background: var(--success); color: #fff; }
+  .btn-success:hover { background: #059669; }
+  .btn-warn    { background: var(--warning); color: #000; }
+  .btn-warn:hover { background: #d97706; }
+  .btn-outline { background: transparent; color: var(--text); border: 1px solid var(--border); }
+  .btn-outline:hover { border-color: var(--primary); color: var(--primary); }
+
+  /* Footer */
+  .footer { text-align: center; padding: 24px 0; color: var(--muted); font-size: 12px; border-top: 1px solid var(--border); margin-top: 40px; }
+
+  @media print {
+    body { background: #fff; color: #111; }
+    .page-header { background: #1e3a5f; -webkit-print-color-adjust: exact; }
+    .actions { display: none; }
+    select.status-sel, .notes-input { border: 1px solid #ccc; background: #fff; color: #111; }
+  }
+</style>
+</head>
+<body>
+
+<div class="page-header">
+  <div>
+    <h1>PMP Horizon — <span>QA Checklist</span></h1>
+    <div style="font-size:13px;color:#94a3b8;margin-top:4px;">Build: 20260528 &nbsp;|&nbsp; Backend: FastAPI :8001 &nbsp;|&nbsp; DB: PostgreSQL :5433</div>
+  </div>
+  <div class="meta">
+    <strong>QA Engineer:</strong> __________________________<br>
+    <strong>Tanggal Test:</strong> __________________________<br>
+    <strong>Environment:</strong> &nbsp;Docker QA Isolated Stack
+  </div>
+</div>
+
+<div class="container">
+
+  <!-- Stats -->
+  <div class="stats-row" id="stats-row">
+    <div class="stat-card total"><div class="num" id="s-total">0</div><div class="label">Total Test</div></div>
+    <div class="stat-card pass"><div class="num" id="s-pass">0</div><div class="label">Pass</div></div>
+    <div class="stat-card fail"><div class="num" id="s-fail">0</div><div class="label">Fail</div></div>
+    <div class="stat-card pending"><div class="num" id="s-pending">0</div><div class="label">Pending</div></div>
+  </div>
+
+  <div class="progress-wrap">
+    <div class="progress-label">
+      <span>Progress Pengujian</span>
+      <span id="pct-label">0%</span>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" id="progress-fill" style="width:0%"></div></div>
+  </div>
+
+  <!-- Actions -->
+  <div class="actions">
+    <button class="btn btn-success" onclick="markAll('pass')">✔ Tandai Semua PASS</button>
+    <button class="btn btn-warn"    onclick="markAll('pending')">↺ Reset Semua ke Pending</button>
+    <button class="btn btn-primary" onclick="window.print()">🖨 Print / Export PDF</button>
+    <button class="btn btn-outline" onclick="exportCSV()">⬇ Export CSV</button>
+  </div>
+
+  <!-- ═══════════════════════════════ SECTION 00 ══════════════════════════════ -->
+  <div class="section">
+    <div class="section-title">
+      00 — Health &amp; System <span class="badge smoke">SMOKE</span>
+    </div>
+    <table>
+      <thead><tr>
+        <th style="width:120px">Test ID</th>
+        <th>Nama Test</th>
+        <th style="width:80px">Method</th>
+        <th style="width:180px">Endpoint</th>
+        <th style="width:100px">Expected</th>
+        <th style="width:110px">Status</th>
+        <th>Catatan</th>
+      </tr></thead>
+      <tbody>
+        <tr>
+          <td class="test-id">TC-00-001</td>
+          <td><div class="test-name">Health Check</div><div class="test-desc">GET /health mengembalikan status OK</div></td>
+          <td><span class="method GET">GET</span></td>
+          <td><code>/health</code></td>
+          <td>200 + status:ok</td>
+          <td class="status-cell"><!-- injected --></td>
+          <td><input class="notes-input" placeholder="Catatan..."></td>
+        </tr>
+        <tr>
+          <td class="test-id">TC-00-002</td>
+          <td><div class="test-name">OpenAPI Docs Accessible</div><div class="test-desc">Swagger UI dapat diakses</div></td>
+          <td><span class="method GET">GET</span></td>
+          <td><code>/docs</code></td>
+          <td>200</td>
+          <td class="status-cell"><!-- injected --></td>
+          <td><input class="notes-input" placeholder="Catatan..."></td>
+        </tr>
+        <tr>
+          <td class="test-id">TC-00-003</td>
+          <td><div class="test-name">OpenAPI Schema Valid</div><div class="test-desc">Semua router terdaftar di schema</div></td>
+          <td><span class="method GET">GET</span></td>
+          <td><code>/openapi.json</code></td>
+          <td>Semua endpoint terdaftar</td>
+          <td class="status-cell"><!-- injected --></td>
+          <td><input class="notes-input" placeholder="Catatan..."></td>
+        </tr>
+        <tr>
+          <td class="test-id">TC-00-004</td>
+          <td><div class="test-name">Protected Endpoint Tanpa Token → 401</div><div class="test-desc">/work-cards tanpa Authorization header</div></td>
+          <td><span class="method GET">GET</span></td>
+          <td><code>/api/v1/work-cards</code></td>
+          <td>401</td>
+          <td class="status-cell"><!-- injected --></td>
+          <td><input class="notes-input" placeholder="Catatan..."></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ═══════════════════════════════ SECTION 01 ══════════════════════════════ -->
+  <div class="section">
+    <div class="section-title">
+      01 — Autentikasi <span class="badge smoke">SMOKE</span> <span class="badge">AUTH</span>
+    </div>
+    <table>
+      <thead><tr>
+        <th style="width:120px">Test ID</th><th>Nama Test</th><th style="width:80px">Method</th>
+        <th style="width:180px">Endpoint</th><th style="width:100px">Expected</th>
+        <th style="width:110px">Status</th><th>Catatan</th>
+      </tr></thead>
+      <tbody>
+        <tr><td class="test-id">TC-01-001</td>
+          <td><div class="test-name">Login Super Admin</div><div class="test-desc">super_admin_qa@pindad.co.id / QAPassword123!</div></td>
+          <td><span class="method POST">POST</span></td><td><code>/auth/login</code></td><td>200 + token</td>
+          <td class="status-cell"></td><td><input class="notes-input" placeholder="Catatan..."></td></tr>
+        <tr><td class="test-id">TC-01-002</td>
+          <td><div class="test-name">Login Admin</div></td>
+          <td><span class="method POST">POST</span></td><td><code>/auth/login</code></td><td>200 + token</td>
+          <td class="status-cell"></td><td><input class="notes-input" placeholder="Catatan..."></td></tr>
+        <tr><td class="test-id">TC-01-003</td>
+          <td><div class="test-name">Login Manager</div></td>
+          <td><span class="method POST">POST</span></td><td><code>/auth/login</code></td><td>200 + token</td>
+          <td class="status-cell"></td><td><input class="notes-input" placeholder="Catatan..."></td></tr>
+        <tr><td class="test-id">TC-01-004</td>
+          <td><div class="test-name">Login Employee</div></td>
+          <td><span class="method POST">POST</span></td><td><code>/auth/login</code></td><td>200 + token</td>
+          <td class="status-cell"></td><td><input class="notes-input" placeholder="Catatan..."></td></tr>
+        <tr><td class="test-id">TC-01-005</td>
+          <td><div class="test-name">Login Viewer</div></td>
+          <td><span class="method POST">POST</span></td><td><code>/auth/login</code></td><td>200 + token</td>
+          <td class="status-cell"></td><td><input class="notes-input" placeholder="Catatan..."></td></tr>
+        <tr><td class="test-id">TC-01-006</td>
+          <td><div class="test-name">Login Password Salah → 401</div></td>
+          <td><span class="method POST">POST</span></td><td><code>/auth/login</code></td><td>401</td>
+          <td class="status-cell"></td><td><input class="notes-input" placeholder="Catatan..."></td></tr>
+        <tr><td class="test-id">TC-01-007</td>
+          <td><div class="test-name">Email Tidak Ada → 401</div></td>
+          <td><span class="method POST">POST</span></td><td><code>/auth/login</code></td><td>401</td>
+          <td class="status-cell"></td><td><input class="notes-input" placeholder="Catatan..."></td></tr>
+        <tr><td class="test-id">TC-01-008</td>
+          <td><div class="test-name">GET /auth/me — Validasi Response</div><div class="test-desc">Ada field id, email, full_name, role</div></td>
+          <td><span class="method GET">GET</span></td><td><code>/auth/me</code></td><td>200 + fields</td>
+          <td class="status-cell"></td><td><input class="notes-input" placeholder="Catatan..."></td></tr>
+        <tr><td class="test-id">TC-01-009</td>
+          <td><div class="test-name">Token Invalid → 401</div></td>
+          <td><span class="method GET">GET</span></td><td><code>/auth/me</code></td><td>401</td>
+          <td class="status-cell"></td><td><input class="notes-input" placeholder="Catatan..."></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ═══════════════════════════════ SECTION 02 ══════════════════════════════ -->
+  <div class="section">
+    <div class="section-title">
+      02 — Users <span class="badge">CRUD</span> <span class="badge rbac">RBAC</span>
+    </div>
+    <table>
+      <thead><tr>
+        <th style="width:120px">Test ID</th><th>Nama Test</th><th style="width:80px">Method</th>
+        <th style="width:180px">Endpoint</th><th style="width:100px">Expected</th>
+        <th style="width:110px">Status</th><th>Catatan</th>
+      </tr></thead>
+      <tbody>
+        <tr><td class="test-id">TC-02-001</td>
+          <td><div class="test-name">List Users — Pagination</div><div class="test-desc">items + total ada di response</div></td>
+          <td><span class="method GET">GET</span></td><td><code>/users?page=1&size=20</code></td><td>200</td>
+          <td class="status-cell"></td><td><input class="notes-input" placeholder="Catatan..."></td></tr>
+        <tr><td class="test-id">TC-02-002</td>
+          <td><div class="test-name">Create User sebagai Admin</div></td>
+          <td><span class="method POST">POST</span></td><td><code>/users</code></td><td>201</td>
+          <td class="status-cell"></td><td><input class="notes-input" placeholder="Catatan..."></td></tr>
+        <tr><td class="test-id">TC-02-003</td>
+          <td><div class="test-name">Create User — Email Duplikat → 409</div></td>
+          <td><span class="method POST">POST</span></td><td><code>/users</code></td><td>409</td>
+          <td class="status-cell"></td><td><input class="notes-input" placeholder="Catatan..."></td></tr>
+        <tr><td class="test-id">TC-02-004</td>
+          <td><div class="test-name">Employee Tidak Bisa Create User → 403</div></td>
+          <td><span class="method POST">POST</span></td><td><code>/users</code></td><td>403</td>
+          <td class="status-cell"></td><td><input class="notes-input" placeholder="Catatan..."></td></tr>
+        <tr><td class="test-id">TC-02-005</td>
+          <td><div class="test-name">Viewer Tidak Bisa List Users → 403</div></td>
+          <td><span class="method GET">GET</span></td><td><code>/users</code></td><td>403</td>
+          <td class="status-cell"></td><td><input class="notes-input" placeholder="Catatan..."></td></tr>
+        <tr><td class="test-id">TC-02-006</td>
+          <td><div class="test-name">Get User by ID</div></td>
+          <td><span class="method GET">GET</span></td><td><code>/users/{id}</code></td><td>200</td>
+          <td class="status-cell"></td><td><input class="notes-input" placeholder="Catatan..."></td></tr>
+        <tr><td class="test-id">TC-02-007</td>
+          <td><div class="test-name">Update User</div></td>
+          <td><span class="method PATCH">PATCH</span></td><td><code>/users/{id}</code></td><td>200</td>
+          <td class="status-cell"></td><td><input class="notes-input" placeholder="Catatan..."></td></tr>
+        <tr><td class="test-id">TC-02-008</td>
+          <td><div class="test-name">Deactivate User</div></td>
+          <td><span class="method PATCH">PATCH</span></td><td><code>/users/{id}/deactivate</code></td><td>200/204</td>
+          <td class="status-cell"></td><td><input class="notes-input" placeholder="Catatan..."></td></tr>
+        <tr><td class="test-id">TC-02-009</td>
+          <td><div class="test-name">Response Shape Validation</div><div class="test-desc">id, email, full_name, role, is_active, created_at</div></td>
+          <td><span class="method GET">GET</span></td><td><code>/users/{id}</code></td><td>Semua field ada</td>
+          <td class="status-cell"></td><td><input class="notes-input" placeholder="Catatan..."></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ═══════════════════════════════ SECTION 03-04 ════════════════════════════ -->
+  <div class="section">
+    <div class="section-title">
+      03 — Divisions &amp; 04 — Positions <span class="badge">CRUD</span> <span class="badge rbac">RBAC</span>
+    </div>
+    <table>
+      <thead><tr>
+        <th style="width:120px">Test ID</th><th>Nama Test</th><th style="width:80px">Method</th>
+        <th style="width:200px">Endpoint</th><th style="width:100px">Expected</th>
+        <th style="width:110px">Status</th><th>Catatan</th>
+      </tr></thead>
+      <tbody>
+        <tr><td class="test-id">TC-03-001</td>
+          <td><div class="test-name">List Divisions</div></td>
+          <td><span class="method GET">GET</span></td><td><code>/divisions</code></td><td>200</td>
+          <td class="status-cell"></td><td><input class="notes-input" placeholder="Catatan..."></td></tr>
+        <tr><td class="test-id">TC-03-002</td>
+          <td><div class="test-name">Create Division</div></td>
+          <td><span class="method POST">POST</span></td><td><code>/divisions</code></td><td>201</td>
+          <td class="status-cell"></td><td><input class="notes-input" placeholder="Catatan..."></td></tr>
+        <tr><td class="test-id">TC-03-003</td>
+          <td><div class="test-name">Create Division — Kode Duplikat → 409</div></td>
+          <td><span class="method POST">POST</span></td><td><code>/divisions</code></td><td>409</td>
+          <td class="status-cell"></td><td><input class="notes-input" placeholder="Catatan..."></td></tr>
+        <tr><td class="test-id">TC-03-004</td>
+          <td><div class="test-name">Employee Tidak Bisa Create Division → 403</div></td>
+          <td><span class="method POST">POST</span></td><td><code>/divisions</code></td><td>403</td>
+          <td class="status-cell"></td><td><input class="notes-input" placeholder="Catatan..."></td></tr>
+        <tr><td class="test-id">TC-03-005</td>
+          <td><div class="test-name">Update Division</div></td>
+          <td><span class="method PATCH">PATCH</span></td><td><code>/divisions/{id}</code></td><td>200</td>
+          <td class="status-cell"></td><td><input class="notes-input" placeholder="Catatan..."></td></tr>
+        <tr><td class="test-id">TC-04-001</td>
+          <td><div class="test-name">List Positions</div></td>
+          <td><span class="method GET">GET</span></td><td><code>/positions</code></td><td>200</td>
+          <td class="status-cell"></td><td><input class="notes-input" placeholder="Catatan..."></td></tr>
+        <tr><td class="test-id">TC-04-002</td>
+          <td><div class="test-name">Create Position</div></td>
+          <td><span class="method POST">POST</span></td><td><code>/positions</code></td><td>201</td>
+          <td class="status-cell"></td><td><input class="notes-input" placeholder="Catatan..."></td></tr>
+        <tr><td class="test-id">TC-04-003</td>
+          <td><div class="test-name">Level Tidak Valid (> 10) → 422</div></td>
+          <td><span class="method POST">POST</span></td><td><code>/positions</code></td><td>422</td>
+          <td class="status-cell"></td><td><input class="notes-input" placeholder="Catatan..."></td></tr>
+        <tr><td class="test-id">TC-04-004</td>
+          <td><div class="test-name">Delete Position</div></td>
+          <td><span class="method DELETE">DELETE</span></td><td><code>/positions/{id}</code></td><td>204</td>
+          <td class="status-cell"></td><td><input class="notes-input" placeholder="Catatan..."></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ═══════════════════════════════ SECTION 05-06 ════════════════════════════ -->
+  <div class="section">
+    <div class="section-title">
+      05 — KPI Indicators &amp; 06 — KPI Targets <span class="badge">CRUD</span> <span class="badge rbac">RBAC</span>
+    </div>
+    <table>
+      <thead><tr>
+        <th style="width:120px">Test ID</th><th>Nama Test</th><th style="width:80px">Method</th>
+        <th style="width:200px">Endpoint</th><th style="width:100px">Expected</th>
+        <th style="width:110px">Status</th><th>Catatan</th>
+      </tr></thead>
+      <tbody>
+        <tr><td class="test-id">TC-05-001</td>
+          <td><div class="test-name">List KPI Indicators</div><div class="test-desc">items + total</div></td>
+          <td><span class="method GET">GET</span></td><td><code>/kpi/indicators</code></td><td>200</td>
+          <td class="status-cell"></td><td><input class="notes-input" placeholder="Catatan..."></td></tr>
+        <tr><td class="test-id">TC-05-002</td>
+          <td><div class="test-name">Create KPI Indicator (Admin)</div></td>
+          <td><span class="method POST">POST</span></td><td><code>/kpi/indicators</code></td><td>201</td>
+          <td class="status-cell"></td><td><input class="notes-input" placeholder="Catatan..."></td></tr>
+        <tr><td class="test-id">TC-05-003</td>
+          <td><div class="test-name">Create KPI Indicator (Manager)</div></td>
+          <td><span class="method POST">POST</span></td><td><code>/kpi/indicators</code></td><td>201</td>
+          <td class="status-cell"></td><td><input class="notes-input" placeholder="Catatan..."></td></tr>
+        <tr><td class="test-id">TC-05-004</td>
+          <td><div class="test-name">Employee → 403</div></td>
+          <td><span class="method POST">POST</span></td><td><code>/kpi/indicators</code></td><td>403</td>
+          <td class="status-cell"></td><td><input class="notes-input" placeholder="Catatan..."></td></tr>
+        <tr><td class="test-id">TC-05-005</td>
+          <td><div class="test-name">Viewer → 403</div></td>
+          <td><span class="method POST">POST</span></td><td><code>/kpi/indicators</code></td><td>403</td>
+          <td class="status-cell"></td><td><input class="notes-input" placeholder="Catatan..."></td></tr>
+        <tr><td class="test-id">TC-05-006</td>
+          <td><div class="test-name">Kode Duplikat → 409/400</div></td>
+          <td><span class="method POST">POST</span></td><td><code>/kpi/indicators</code></td><td>409</td>
+          <td class="status-cell"></td><td><input class="notes-input" placeholder="Catatan..."></td></tr>
+        <tr><td class="test-id">TC-05-007</td>
+          <td><div class="test-name">Weight &gt; 100 → 422</div></td>
+          <td><span class="method POST">POST</span></td><td><code>/kpi/indicators</code></td><td>422</td>
+          <td class="status-cell"></td><td><input class="notes-input" placeholder="Catatan..."></td></tr>
+        <tr><td class="test-id">TC-05-008</td>
+          <td><div class="test-name">Manager Tidak Bisa Delete Indicator → 403</div></td>
+          <td><span class="method DELETE">DELETE</span></td><td><code>/kpi/indicators/{id}</code></td><td>403</td>
+          <td class="status-cell"></td><td><input class="notes-input" placeholder="Catatan..."></td></tr>
+        <tr><td class="test-id">TC-06-001</td>
+          <td><div class="test-name">Create KPI Target</div></td>
+          <td><span class="method POST">POST</span></td><td><code>/kpi/targets</code></td><td>201</td>
+          <td class="status-cell"></td><td><input class="notes-input" placeholder="Catatan..."></td></tr>
+        <tr><td class="test-id">TC-06-002</td>
+          <td><div class="test-name">period_number &gt; 12 (monthly) → 422</div></td>
+          <td><span class="method POST">POST</span></td><td><code>/kpi/targets</code></td><td>422</td>
+          <td class="status-cell"></td><td><input class="notes-input" placeholder="Catatan..."></td></tr>
+        <tr><td class="test-id">TC-06-003</td>
+          <td><div class="test-name">Employee Tidak Bisa Create Target → 403</div></td>
+          <td><span class="method POST">POST</span></td><td><code>/kpi/targets</code></td><td>403</td>
+          <td class="status-cell"></td><td><input class="notes-input" placeholder="Catatan..."></td></tr>
+        <tr><td class="test-id">TC-06-004</td>
+          <td><div class="test-name">Update KPI Target</div></td>
+          <td><span class="method PATCH">PATCH</span></td><td><code>/kpi/targets/{id}</code></td><td>200</td>
+          <td class="status-cell"></td><td><input class="notes-input" placeholder="Catatan..."></td></tr>
+        <tr><td class="test-id">TC-06-005</td>
+          <td><div class="test-name">Delete KPI Target</div></td>
+          <td><span class="method DELETE">DELETE</span></td><td><code>/kpi/targets/{id}</code></td><td>204</td>
+          <td class="status-cell"></td><td><input class="notes-input" placeholder="Catatan..."></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ═══════════════════════════════ SECTION 07 ══════════════════════════════ -->
+  <div class="section">
+    <div class="section-title">
+      07 — Work Cards &amp; State Machine <span class="badge">CRUD</span> <span class="badge rbac">RBAC</span>
+    </div>
+    <table>
+      <thead><tr>
+        <th style="width:120px">Test ID</th><th>Nama Test</th><th style="width:80px">Method</th>
+        <th style="width:200px">Endpoint</th><th style="width:100px">Expected</th>
+        <th style="width:110px">Status</th><th>Catatan</th>
+      </tr></thead>
+      <tbody>
+        <tr><td class="test-id">TC-07-001</td>
+          <td><div class="test-name">List Work Cards</div></td>
+          <td><span class="method GET">GET</span></td><td><code>/work-cards</code></td><td>200</td>
+          <td class="status-cell"></td><td><input class="notes-input" placeholder="Catatan..."></td></tr>
+        <tr><td class="test-id">TC-07-002</td>
+          <td><div class="test-name">Create Work Card (Manager)</div><div class="test-desc">Status awal harus DRAFT</div></td>
+          <td><span class="method POST">POST</span></td><td><code>/work-cards</code></td><td>201 + draft</td>
+          <td class="status-cell"></td><td><input class="notes-input" placeholder="Catatan..."></td></tr>
+        <tr><td class="test-id">TC-07-003</td>
+          <td><div class="test-name">Create Work Card (Employee Self)</div></td>
+          <td><span class="method POST">POST</span></td><td><code>/work-cards</code></td><td>201 + draft</td>
+          <td class="status-cell"></td><td><input class="notes-input" placeholder="Catatan..."></td></tr>
+        <tr><td class="test-id">TC-07-004</td>
+          <td><div class="test-name">Viewer Tidak Bisa Create → 403</div></td>
+          <td><span class="method POST">POST</span></td><td><code>/work-cards</code></td><td>403</td>
+          <td class="status-cell"></td><td><input class="notes-input" placeholder="Catatan..."></td></tr>
+        <tr><td class="test-id">TC-07-005</td>
+          <td><div class="test-name">State: DRAFT → ASSIGNED</div></td>
+          <td><span class="method POST">POST</span></td><td><code>/work-cards/{id}/status</code></td><td>200 + assigned</td>
+          <td class="status-cell"></td><td><input class="notes-input" placeholder="Catatan..."></td></tr>
+        <tr><td class="test-id">TC-07-006</td>
+          <td><div class="test-name">State: ASSIGNED → IN_PROGRESS</div></td>
+          <td><span class="method POST">POST</span></td><td><code>/work-cards/{id}/status</code></td><td>200 + in_progress</td>
+          <td class="status-cell"></td><td><input class="notes-input" placeholder="Catatan..."></td></tr>
+        <tr><td class="test-id">TC-07-007</td>
+          <td><div class="test-name">Update Progress %</div><div class="test-desc">POST /progress → progress_pct = 50</div></td>
+          <td><span class="method POST">POST</span></td><td><code>/work-cards/{id}/progress</code></td><td>200 + pct=50</td>
+          <td class="status-cell"></td><td><input class="notes-input" placeholder="Catatan..."></td></tr>
+        <tr><td class="test-id">TC-07-008</td>
+          <td><div class="test-name">State: IN_PROGRESS → REVIEW</div></td>
+          <td><span class="method POST">POST</span></td><td><code>/work-cards/{id}/status</code></td><td>200 + review</td>
+          <td class="status-cell"></td><td><input class="notes-input" placeholder="Catatan..."></td></tr>
+        <tr><td class="test-id">TC-07-009</td>
+          <td><div class="test-name">State: REVIEW → DONE</div></td>
+          <td><span class="method POST">POST</span></td><td><code>/work-cards/{id}/status</code></td><td>200 + done</td>
+          <td class="status-cell"></td><td><input class="notes-input" placeholder="Catatan..."></td></tr>
+        <tr><td class="test-id">TC-07-010</td>
+          <td><div class="test-name">Transisi Tidak Valid (DRAFT → DONE) → 400/422</div></td>
+          <td><span class="method POST">POST</span></td><td><code>/work-cards/{id}/status</code></td><td>400/422</td>
+          <td class="status-cell"></td><td><input class="notes-input" placeholder="Catatan..."></td></tr>
+        <tr><td class="test-id">TC-07-011</td>
+          <td><div class="test-name">Filter by Status</div><div class="test-desc">?status=done → semua item harus done</div></td>
+          <td><span class="method GET">GET</span></td><td><code>/work-cards?status=done</code></td><td>200 + filter OK</td>
+          <td class="status-cell"></td><td><input class="notes-input" placeholder="Catatan..."></td></tr>
+        <tr><td class="test-id">TC-07-012</td>
+          <td><div class="test-name">Response Shape (SLA fields)</div><div class="test-desc">id, title, status, priority, planned_start, planned_end, created_at, updated_at</div></td>
+          <td><span class="method GET">GET</span></td><td><code>/work-cards/{id}</code></td><td>Semua field ada</td>
+          <td class="status-cell"></td><td><input class="notes-input" placeholder="Catatan..."></td></tr>
+        <tr><td class="test-id">TC-07-013</td>
+          <td><div class="test-name">Delete Work Card</div></td>
+          <td><span class="method DELETE">DELETE</span></td><td><code>/work-cards/{id}</code></td><td>204</td>
+          <td class="status-cell"></td><td><input class="notes-input" placeholder="Catatan..."></td></tr>
+        <tr><td class="test-id">TC-07-014</td>
+          <td><div class="test-name">Create Work Card — PSN</div><div class="test-desc">Proyek Strategis Nasional: project_type=psn tersimpan di response</div></td>
+          <td><span class="method POST">POST</span></td><td><code>/work-cards</code></td><td>201 + psn</td>
+          <td class="status-cell"></td><td><input class="notes-input" placeholder="Catatan..."></td></tr>
+        <tr><td class="test-id">TC-07-015</td>
+          <td><div class="test-name">Create Work Card — PMN</div><div class="test-desc">Penyertaan Modal Negara: project_type=pmn tersimpan di response</div></td>
+          <td><span class="method POST">POST</span></td><td><code>/work-cards</code></td><td>201 + pmn</td>
+          <td class="status-cell"></td><td><input class="notes-input" placeholder="Catatan..."></td></tr>
+        <tr><td class="test-id">TC-07-016</td>
+          <td><div class="test-name">Create Work Card — Team Leader</div><div class="test-desc">Proyek Team Leader: project_type=team_leader tersimpan di response</div></td>
+          <td><span class="method POST">POST</span></td><td><code>/work-cards</code></td><td>201 + team_leader</td>
+          <td class="status-cell"></td><td><input class="notes-input" placeholder="Catatan..."></td></tr>
+        <tr><td class="test-id">TC-07-017</td>
+          <td><div class="test-name">Filter by project_type=psn</div><div class="test-desc">GET ?project_type=psn → semua item bertipe PSN</div></td>
+          <td><span class="method GET">GET</span></td><td><code>/work-cards?project_type=psn</code></td><td>200 + psn only</td>
+          <td class="status-cell"></td><td><input class="notes-input" placeholder="Catatan..."></td></tr>
+        <tr><td class="test-id">TC-07-018</td>
+          <td><div class="test-name">Filter by project_type=pmn</div><div class="test-desc">GET ?project_type=pmn → semua item bertipe PMN</div></td>
+          <td><span class="method GET">GET</span></td><td><code>/work-cards?project_type=pmn</code></td><td>200 + pmn only</td>
+          <td class="status-cell"></td><td><input class="notes-input" placeholder="Catatan..."></td></tr>
+        <tr><td class="test-id">TC-07-019</td>
+          <td><div class="test-name">Filter by project_type=team_leader</div><div class="test-desc">GET ?project_type=team_leader → semua item bertipe Team Leader</div></td>
+          <td><span class="method GET">GET</span></td><td><code>/work-cards?project_type=team_leader</code></td><td>200 + team_leader only</td>
+          <td class="status-cell"></td><td><input class="notes-input" placeholder="Catatan..."></td></tr>
+        <tr><td class="test-id">TC-07-020</td>
+          <td><div class="test-name">Work Card tanpa project_type tetap valid</div><div class="test-desc">Field nullable — backward compatible</div></td>
+          <td><span class="method POST">POST</span></td><td><code>/work-cards</code></td><td>201 + null</td>
+          <td class="status-cell"></td><td><input class="notes-input" placeholder="Catatan..."></td></tr>
+        <tr><td class="test-id">TC-07-021</td>
+          <td><div class="test-name">Update project_type via PATCH</div><div class="test-desc">Ubah project_type PSN → PMN</div></td>
+          <td><span class="method PATCH">PATCH</span></td><td><code>/work-cards/{id}</code></td><td>200 + pmn</td>
+          <td class="status-cell"></td><td><input class="notes-input" placeholder="Catatan..."></td></tr>
+        <tr><td class="test-id">TC-07-022</td>
+          <td><div class="test-name">Invalid project_type → 422</div><div class="test-desc">Nilai selain psn/pmn/team_leader harus ditolak</div></td>
+          <td><span class="method POST">POST</span></td><td><code>/work-cards</code></td><td>422</td>
+          <td class="status-cell"></td><td><input class="notes-input" placeholder="Catatan..."></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ═══════════════════════════════ SECTION 08 ══════════════════════════════ -->
+  <div class="section">
+    <div class="section-title">
+      08 — RKAP &amp; RKAP Items <span class="badge">CRUD</span> <span class="badge rbac">RBAC</span>
+    </div>
+    <table>
+      <thead><tr>
+        <th style="width:120px">Test ID</th><th>Nama Test</th><th style="width:80px">Method</th>
+        <th style="width:200px">Endpoint</th><th style="width:100px">Expected</th>
+        <th style="width:110px">Status</th><th>Catatan</th>
+      </tr></thead>
+      <tbody>
+        <tr><td class="test-id">TC-08-001</td>
+          <td><div class="test-name">List RKAP</div></td>
+          <td><span class="method GET">GET</span></td><td><code>/rkap</code></td><td>200 + items + total</td>
+          <td class="status-cell"></td><td><input class="notes-input" placeholder="Catatan..."></td></tr>
+        <tr><td class="test-id">TC-08-002</td>
+          <td><div class="test-name">Create RKAP (Admin)</div><div class="test-desc">status=pending, item_count=0</div></td>
+          <td><span class="method POST">POST</span></td><td><code>/rkap</code></td><td>201</td>
+          <td class="status-cell"></td><td><input class="notes-input" placeholder="Catatan..."></td></tr>
+        <tr><td class="test-id">TC-08-003</td>
+          <td><div class="test-name">Create RKAP (Manager)</div></td>
+          <td><span class="method POST">POST</span></td><td><code>/rkap</code></td><td>201</td>
+          <td class="status-cell"></td><td><input class="notes-input" placeholder="Catatan..."></td></tr>
+        <tr><td class="test-id">TC-08-004</td>
+          <td><div class="test-name">Employee Tidak Bisa Create RKAP → 403</div></td>
+          <td><span class="method POST">POST</span></td><td><code>/rkap</code></td><td>403</td>
+          <td class="status-cell"></td><td><input class="notes-input" placeholder="Catatan..."></td></tr>
+        <tr><td class="test-id">TC-08-005</td>
+          <td><div class="test-name">Update RKAP Status → approved</div></td>
+          <td><span class="method PATCH">PATCH</span></td><td><code>/rkap/{id}</code></td><td>200 + approved</td>
+          <td class="status-cell"></td><td><input class="notes-input" placeholder="Catatan..."></td></tr>
+        <tr><td class="test-id">TC-08-006</td>
+          <td><div class="test-name">List RKAP Items</div></td>
+          <td><span class="method GET">GET</span></td><td><code>/rkap/{id}/items</code></td><td>200 + items</td>
+          <td class="status-cell"></td><td><input class="notes-input" placeholder="Catatan..."></td></tr>
+        <tr><td class="test-id">TC-08-007</td>
+          <td><div class="test-name">Create RKAP Item</div><div class="test-desc">absorption_pct = 0 saat baru dibuat</div></td>
+          <td><span class="method POST">POST</span></td><td><code>/rkap/{id}/items</code></td><td>201 + pct=0</td>
+          <td class="status-cell"></td><td><input class="notes-input" placeholder="Catatan..."></td></tr>
+        <tr><td class="test-id">TC-08-008</td>
+          <td><div class="test-name">item_count Bertambah</div><div class="test-desc">RKAP.item_count >= 1 setelah tambah item</div></td>
+          <td><span class="method GET">GET</span></td><td><code>/rkap/{id}</code></td><td>item_count >= 1</td>
+          <td class="status-cell"></td><td><input class="notes-input" placeholder="Catatan..."></td></tr>
+        <tr><td class="test-id">TC-08-009</td>
+          <td><div class="test-name">Update budget_realized → absorption_pct = 50%</div><div class="test-desc">250M / 500M = 50.0%</div></td>
+          <td><span class="method PATCH">PATCH</span></td><td><code>/rkap/{id}/items/{iid}</code></td><td>absorption=50%</td>
+          <td class="status-cell"></td><td><input class="notes-input" placeholder="Catatan..."></td></tr>
+        <tr><td class="test-id">TC-08-010</td>
+          <td><div class="test-name">Viewer Tidak Bisa Create Item → 403</div></td>
+          <td><span class="method POST">POST</span></td><td><code>/rkap/{id}/items</code></td><td>403</td>
+          <td class="status-cell"></td><td><input class="notes-input" placeholder="Catatan..."></td></tr>
+        <tr><td class="test-id">TC-08-011</td>
+          <td><div class="test-name">Manager Tidak Bisa Delete RKAP → 403</div></td>
+          <td><span class="method DELETE">DELETE</span></td><td><code>/rkap/{id}</code></td><td>403</td>
+          <td class="status-cell"></td><td><input class="notes-input" placeholder="Catatan..."></td></tr>
+        <tr><td class="test-id">TC-08-012</td>
+          <td><div class="test-name">RKAP Response Shape</div><div class="test-desc">id, year, title, status, total_budget, item_count, created_at, updated_at</div></td>
+          <td><span class="method GET">GET</span></td><td><code>/rkap/{id}</code></td><td>Semua field ada</td>
+          <td class="status-cell"></td><td><input class="notes-input" placeholder="Catatan..."></td></tr>
+        <tr><td class="test-id">TC-08-013</td>
+          <td><div class="test-name">Delete RKAP Item</div></td>
+          <td><span class="method DELETE">DELETE</span></td><td><code>/rkap/{id}/items/{iid}</code></td><td>204</td>
+          <td class="status-cell"></td><td><input class="notes-input" placeholder="Catatan..."></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ═══════════════════════════════ SECTION 09 ══════════════════════════════ -->
+  <div class="section">
+    <div class="section-title">
+      09 — RBAC Matrix Komprehensif <span class="badge rbac">RBAC</span>
+    </div>
+    <table>
+      <thead><tr>
+        <th style="width:120px">Test ID</th><th>Skenario</th>
+        <th style="width:80px">Role</th><th style="width:100px">Expected</th>
+        <th style="width:110px">Status</th><th>Catatan</th>
+      </tr></thead>
+      <tbody>
+        <tr><td class="test-id">TC-09-001</td>
+          <td><div class="test-name">Tanpa Token — GET /users → 401</div></td>
+          <td><span class="tag rbac">Unauth</span></td><td>401</td>
+          <td class="status-cell"></td><td><input class="notes-input" placeholder="Catatan..."></td></tr>
+        <tr><td class="test-id">TC-09-002</td>
+          <td><div class="test-name">Viewer — GET /work-cards → 200</div></td>
+          <td><span class="tag rbac">viewer</span></td><td>200</td>
+          <td class="status-cell"></td><td><input class="notes-input" placeholder="Catatan..."></td></tr>
+        <tr><td class="test-id">TC-09-003</td>
+          <td><div class="test-name">Viewer — POST /users → 403</div></td>
+          <td><span class="tag rbac">viewer</span></td><td>403</td>
+          <td class="status-cell"></td><td><input class="notes-input" placeholder="Catatan..."></td></tr>
+        <tr><td class="test-id">TC-09-004</td>
+          <td><div class="test-name">Viewer — POST /divisions → 403</div></td>
+          <td><span class="tag rbac">viewer</span></td><td>403</td>
+          <td class="status-cell"></td><td><input class="notes-input" placeholder="Catatan..."></td></tr>
+        <tr><td class="test-id">TC-09-005</td>
+          <td><div class="test-name">Viewer — POST /rkap → 403</div></td>
+          <td><span class="tag rbac">viewer</span></td><td>403</td>
+          <td class="status-cell"></td><td><input class="notes-input" placeholder="Catatan..."></td></tr>
+        <tr><td class="test-id">TC-09-006</td>
+          <td><div class="test-name">Employee — POST /users → 403</div></td>
+          <td><span class="tag rbac">employee</span></td><td>403</td>
+          <td class="status-cell"></td><td><input class="notes-input" placeholder="Catatan..."></td></tr>
+        <tr><td class="test-id">TC-09-007</td>
+          <td><div class="test-name">Employee — POST /kpi/indicators → 403</div></td>
+          <td><span class="tag rbac">employee</span></td><td>403</td>
+          <td class="status-cell"></td><td><input class="notes-input" placeholder="Catatan..."></td></tr>
+        <tr><td class="test-id">TC-09-008</td>
+          <td><div class="test-name">Employee — GET /users → 403</div></td>
+          <td><span class="tag rbac">employee</span></td><td>403</td>
+          <td class="status-cell"></td><td><input class="notes-input" placeholder="Catatan..."></td></tr>
+        <tr><td class="test-id">TC-09-009</td>
+          <td><div class="test-name">Employee — POST /work-cards → 201</div></td>
+          <td><span class="tag rbac">employee</span></td><td>201</td>
+          <td class="status-cell"></td><td><input class="notes-input" placeholder="Catatan..."></td></tr>
+        <tr><td class="test-id">TC-09-010</td>
+          <td><div class="test-name">Manager — POST /users → 403</div></td>
+          <td><span class="tag rbac">manager</span></td><td>403</td>
+          <td class="status-cell"></td><td><input class="notes-input" placeholder="Catatan..."></td></tr>
+        <tr><td class="test-id">TC-09-011</td>
+          <td><div class="test-name">Manager — DELETE /rkap/{id} → 403</div></td>
+          <td><span class="tag rbac">manager</span></td><td>403</td>
+          <td class="status-cell"></td><td><input class="notes-input" placeholder="Catatan..."></td></tr>
+        <tr><td class="test-id">TC-09-012</td>
+          <td><div class="test-name">Manager — DELETE /kpi/indicators/{id} → 403</div></td>
+          <td><span class="tag rbac">manager</span></td><td>403</td>
+          <td class="status-cell"></td><td><input class="notes-input" placeholder="Catatan..."></td></tr>
+        <tr><td class="test-id">TC-09-013</td>
+          <td><div class="test-name">Manager — POST /rkap → 201</div></td>
+          <td><span class="tag rbac">manager</span></td><td>201</td>
+          <td class="status-cell"></td><td><input class="notes-input" placeholder="Catatan..."></td></tr>
+        <tr><td class="test-id">TC-09-014</td>
+          <td><div class="test-name">Admin — DELETE /rkap/{id} → 204</div></td>
+          <td><span class="tag rbac">admin</span></td><td>204</td>
+          <td class="status-cell"></td><td><input class="notes-input" placeholder="Catatan..."></td></tr>
+        <tr><td class="test-id">TC-09-015</td>
+          <td><div class="test-name">Token Palsu → 401</div></td>
+          <td><span class="tag rbac">Tampered</span></td><td>401</td>
+          <td class="status-cell"></td><td><input class="notes-input" placeholder="Catatan..."></td></tr>
+        <tr><td class="test-id">TC-09-016</td>
+          <td><div class="test-name">Token Expired → 401</div></td>
+          <td><span class="tag rbac">Expired</span></td><td>401</td>
+          <td class="status-cell"></td><td><input class="notes-input" placeholder="Catatan..."></td></tr>
+        <tr><td class="test-id">TC-09-017</td>
+          <td><div class="test-name">Semua Role Bisa GET /work-cards → 200</div></td>
+          <td><span class="tag rbac">All</span></td><td>200</td>
+          <td class="status-cell"></td><td><input class="notes-input" placeholder="Catatan..."></td></tr>
+        <tr><td class="test-id">TC-09-018</td>
+          <td><div class="test-name">Semua Role Bisa GET /kpi/indicators → 200</div></td>
+          <td><span class="tag rbac">All</span></td><td>200</td>
+          <td class="status-cell"></td><td><input class="notes-input" placeholder="Catatan..."></td></tr>
+        <tr><td class="test-id">TC-09-019</td>
+          <td><div class="test-name">Semua Role Bisa GET /rkap → 200</div></td>
+          <td><span class="tag rbac">All</span></td><td>200</td>
+          <td class="status-cell"></td><td><input class="notes-input" placeholder="Catatan..."></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Sign-off -->
+  <div style="background:var(--card);border:1px solid var(--border);border-radius:10px;padding:24px;margin-bottom:32px;">
+    <h3 style="font-size:14px;font-weight:700;margin-bottom:16px;color:#fff;">Sign-Off</h3>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;">
+      <div>
+        <div style="font-size:12px;color:var(--muted);margin-bottom:4px;">QA Engineer</div>
+        <div style="border-bottom:1px solid var(--border);padding-bottom:24px;margin-bottom:4px;"></div>
+        <div style="font-size:11px;color:var(--muted);">Nama &amp; Tanda Tangan</div>
+      </div>
+      <div>
+        <div style="font-size:12px;color:var(--muted);margin-bottom:4px;">QA Manager / Approver</div>
+        <div style="border-bottom:1px solid var(--border);padding-bottom:24px;margin-bottom:4px;"></div>
+        <div style="font-size:11px;color:var(--muted);">Nama &amp; Tanda Tangan</div>
+      </div>
+      <div>
+        <div style="font-size:12px;color:var(--muted);margin-bottom:4px;">Tanggal Selesai</div>
+        <div style="border-bottom:1px solid var(--border);padding-bottom:24px;margin-bottom:4px;"></div>
+      </div>
+      <div>
+        <div style="font-size:12px;color:var(--muted);margin-bottom:4px;">Kesimpulan</div>
+        <div style="border-bottom:1px solid var(--border);padding-bottom:24px;margin-bottom:4px;"></div>
+        <div style="font-size:11px;color:var(--muted);">GO / NO-GO</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer">
+    PMP Horizon QA Package — Build 20260528 &nbsp;|&nbsp; PT Pindad &nbsp;|&nbsp;
+    Dokumen ini bersifat RAHASIA — hanya untuk keperluan internal QA
+  </div>
+</div>
+
+<script>
+// ── Inject status dropdowns ───────────────────────────────────────────────────
+document.querySelectorAll('td.status-cell').forEach(td => {
+  const sel = document.createElement('select');
+  sel.className = 'status-sel pending';
+  sel.innerHTML = `
+    <option value="pending">⏳ Pending</option>
+    <option value="pass">✅ Pass</option>
+    <option value="fail">❌ Fail</option>
+    <option value="skip">⏭ Skip</option>
+    <option value="na">— N/A</option>
+  `;
+  sel.addEventListener('change', function() {
+    this.className = 'status-sel ' + this.value;
+    updateStats();
+  });
+  td.appendChild(sel);
+});
+
+// ── Stats ─────────────────────────────────────────────────────────────────────
+function updateStats() {
+  const sels = document.querySelectorAll('select.status-sel');
+  let total = sels.length, pass = 0, fail = 0, pending = 0;
+  sels.forEach(s => {
+    if (s.value === 'pass') pass++;
+    else if (s.value === 'fail') fail++;
+    else if (s.value === 'pending') pending++;
+  });
+  document.getElementById('s-total').textContent   = total;
+  document.getElementById('s-pass').textContent    = pass;
+  document.getElementById('s-fail').textContent    = fail;
+  document.getElementById('s-pending').textContent = pending;
+  const pct = total > 0 ? Math.round(pass / total * 100) : 0;
+  document.getElementById('pct-label').textContent = pct + '%';
+  document.getElementById('progress-fill').style.width = pct + '%';
+}
+
+function markAll(val) {
+  document.querySelectorAll('select.status-sel').forEach(s => {
+    s.value = val;
+    s.className = 'status-sel ' + val;
+  });
+  updateStats();
+}
+
+// ── Export CSV ────────────────────────────────────────────────────────────────
+function exportCSV() {
+  const rows = [['Test ID', 'Nama Test', 'Method', 'Endpoint', 'Expected', 'Status', 'Catatan']];
+  document.querySelectorAll('table tbody tr').forEach(tr => {
+    const tds = tr.querySelectorAll('td');
+    if (tds.length < 5) return;
+    const testId   = tds[0].textContent.trim();
+    const testName = tds[1].querySelector('.test-name')?.textContent.trim() || tds[1].textContent.trim();
+    const method   = tds[2]?.textContent.trim() || '';
+    const endpoint = tds[3]?.textContent.trim() || '';
+    const expected = tds[4]?.textContent.trim() || '';
+    const statusSel = tr.querySelector('select.status-sel');
+    const status   = statusSel ? statusSel.value : '';
+    const notesInp = tr.querySelector('input.notes-input');
+    const notes    = notesInp ? notesInp.value : '';
+    rows.push([testId, testName, method, endpoint, expected, status, notes]);
+  });
+  const csv = rows.map(r => r.map(c => `"${c.replace(/"/g, '""')}"`).join(',')).join('\n');
+  const blob = new Blob(['﻿' + csv], {type: 'text/csv;charset=utf-8;'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'QA_Result_PMP_Horizon_20260528.csv';
+  a.click();
+}
+
+// Init
+updateStats();
+</script>
+</body>
+</html>

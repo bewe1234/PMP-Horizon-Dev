@@ -1,0 +1,178 @@
+version: "3.9"
+
+# ═══════════════════════════════════════════════════════════════════════════
+#  PMP Horizon — docker-compose.qa.yml
+#  QA / Testing Stack — COMPLETELY ISOLATED dari production stack
+#
+#  Container names   : pmp_qa_*        (tidak bentrok dengan pmp_*)
+#  Network           : pmp_qa_net      (internal, tidak terhubung ke pmp_internal/pmp_external)
+#  Volumes           : pmp_qa_pgdata   (data test, aman di-wipe)
+#  Ports             : db=5433, backend=8001  (tidak bentrok dengan 5432/8000)
+#
+#  Cara pakai:
+#    docker compose -f docker-compose.qa.yml up --build -d
+#    docker compose -f docker-compose.qa.yml run --rm qa_runner
+#    docker compose -f docker-compose.qa.yml down -v   ← hapus semua + volume
+# ═══════════════════════════════════════════════════════════════════════════
+
+services:
+
+  # ───────────────────────────────────────────────────────────────────────
+  #  QA DATABASE — PostgreSQL khusus test
+  #  Berbeda DB name, port, dan volume dari production
+  # ───────────────────────────────────────────────────────────────────────
+  qa_db:
+    image: postgres:16-alpine
+    container_name: pmp_qa_postgres
+    restart: "no"
+    environment:
+      POSTGRES_USER: qa_user
+      POSTGRES_PASSWORD: qa_password
+      POSTGRES_DB: pmp_horizon_test
+    ports:
+      - "5433:5432"           # port 5433 (bukan 5432)
+    volumes:
+      - pmp_qa_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U qa_user -d pmp_horizon_test"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+    networks:
+      - pmp_qa_net
+
+  # ───────────────────────────────────────────────────────────────────────
+  #  QA BACKEND — FastAPI ke database test
+  #  Otomatis jalankan alembic upgrade head saat startup
+  # ───────────────────────────────────────────────────────────────────────
+  qa_backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: pmp_qa_backend
+    restart: "no"
+    command: >
+      sh -c "
+        echo '⏳ Waiting for qa_db...' &&
+        alembic upgrade head &&
+        echo '✅ Migrations done' &&
+        uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+      "
+    ports:
+      - "8001:8000"           # port 8001 (bukan 8000)
+    environment:
+      DATABASE_URL: postgresql+asyncpg://qa_user:qa_password@qa_db:5432/pmp_horizon_test
+      SECRET_KEY: qa-test-secret-key-pmp-horizon-2026-do-not-use-in-production
+      ACCESS_TOKEN_EXPIRE_MINUTES: 60
+      DEBUG: "true"
+      APP_NAME: "PMP Horizon QA"
+      APP_VERSION: "1.0.0-qa"
+      ALLOWED_ORIGINS: "http://localhost:3000,http://localhost:3001"
+      DEFAULT_PAGE_SIZE: "20"
+      MAX_PAGE_SIZE: "100"
+      REDIS_URL: ""           # Celery/Redis tidak dibutuhkan saat QA
+      CELERY_BROKER_URL: ""
+    volumes:
+      - ./backend:/app
+    depends_on:
+      qa_db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    networks:
+      - pmp_qa_net
+
+  # ───────────────────────────────────────────────────────────────────────
+  #  QA RUNNER — pytest container
+  #  Jalankan test suite lengkap lalu keluar (exit code = pass/fail)
+  #  Mode: ASGI langsung (lebih cepat, tidak perlu hit HTTP ke qa_backend)
+  # ───────────────────────────────────────────────────────────────────────
+  qa_runner:
+    build:
+      context: ./qa_package_pmp_horizon_20260528
+      dockerfile: Dockerfile.runner
+    container_name: pmp_qa_runner
+    restart: "no"
+    environment:
+      DATABASE_URL: postgresql+asyncpg://qa_user:qa_password@qa_db:5432/pmp_horizon_test
+      SECRET_KEY: qa-test-secret-key-pmp-horizon-2026-do-not-use-in-production
+      ACCESS_TOKEN_EXPIRE_MINUTES: 60
+      DEBUG: "false"
+      APP_NAME: "PMP Horizon QA"
+      APP_VERSION: "1.0.0-qa"
+      ALLOWED_ORIGINS: "http://localhost:3000"
+      DEFAULT_PAGE_SIZE: "20"
+      MAX_PAGE_SIZE: "100"
+      PYTHONDONTWRITEBYTECODE: "1"
+      PYTHONUNBUFFERED: "1"
+    volumes:
+      - ./backend:/backend:ro                                   # backend source (read-only)
+      - ./qa_package_pmp_horizon_20260528:/qa                  # test package
+      - pmp_qa_reports:/qa/reports                             # hasil laporan
+    working_dir: /qa
+    command: >
+      pytest tests/
+        -v
+        --tb=short
+        --html=reports/qa_report_20260528.html
+        --self-contained-html
+        -p no:cacheprovider
+    depends_on:
+      qa_db:
+        condition: service_healthy
+    networks:
+      - pmp_qa_net
+
+  # ───────────────────────────────────────────────────────────────────────
+  #  QA LIVE RUNNER — test langsung ke qa_backend via HTTP
+  #  Profile: live — jalankan dengan: --profile live
+  # ───────────────────────────────────────────────────────────────────────
+  qa_runner_live:
+    profiles: ["live"]
+    build:
+      context: ./qa_package_pmp_horizon_20260528
+      dockerfile: Dockerfile.runner
+    container_name: pmp_qa_runner_live
+    restart: "no"
+    environment:
+      QA_BASE_URL: http://qa_backend:8000
+      QA_MODE: live
+    volumes:
+      - ./qa_package_pmp_horizon_20260528:/qa
+      - pmp_qa_reports:/qa/reports
+    working_dir: /qa
+    command: >
+      pytest tests/
+        -v
+        --tb=short
+        -m "smoke"
+        --html=reports/qa_live_report_20260528.html
+        --self-contained-html
+    depends_on:
+      qa_backend:
+        condition: service_healthy
+    networks:
+      - pmp_qa_net
+
+# ───────────────────────────────────────────────────────────────────────────
+#  NETWORKS — isolated QA network
+# ───────────────────────────────────────────────────────────────────────────
+networks:
+  pmp_qa_net:
+    name: pmp_qa_network
+    driver: bridge
+    # internal: true  # aktifkan jika tidak butuh akses internet saat test
+
+# ───────────────────────────────────────────────────────────────────────────
+#  VOLUMES — QA-only, aman di-wipe kapan saja
+# ───────────────────────────────────────────────────────────────────────────
+volumes:
+  pmp_qa_pgdata:
+    name: pmp_qa_pgdata
+    driver: local
+  pmp_qa_reports:
+    name: pmp_qa_reports
+    driver: local

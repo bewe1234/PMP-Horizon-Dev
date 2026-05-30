@@ -1,0 +1,50 @@
+# ─────────────────────────────────────────────────────────────────
+#  Dockerfile.runner — QA Test Runner
+#  PMP Horizon 20260528
+#  Base: python:3.12-slim
+#
+#  /backend  → volume mount: backend source code + requirements
+#  /qa       → volume mount: test package
+# ─────────────────────────────────────────────────────────────────
+
+FROM python:3.12-slim
+
+LABEL maintainer="QA Team — PT Pindad"
+LABEL version="1.0.0-qa"
+LABEL description="PMP Horizon QA Test Runner"
+
+# ── System deps ──────────────────────────────────────────────────
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    curl \
+    gcc \
+    libpq-dev \
+    && rm -rf /var/lib/apt/lists/*
+
+# ── Python env ───────────────────────────────────────────────────
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    PYTHONPATH=/backend:/qa
+
+WORKDIR /qa
+
+# ── Pre-install test-only deps (tidak termasuk backend deps) ─────
+# Backend deps akan diinstall via entrypoint.sh dari /backend/requirements.txt
+COPY requirements-test.txt ./requirements-test.txt
+
+RUN pip install --upgrade pip && \
+    pip install -r requirements-test.txt
+
+# ── Copy entrypoint ───────────────────────────────────────────────
+COPY entrypoint.sh /entrypoint.sh
+RUN chmod +x /entrypoint.sh
+
+# ── Buat direktori reports ───────────────────────────────────────
+RUN mkdir -p /qa/reports
+
+ENTRYPOINT ["/entrypoint.sh"]
+CMD ["pytest", "tests/", "-v", "--tb=short", \
+     "--html=reports/qa_report_20260528.html", \
+     "--self-contained-html", \
+     "-p", "no:cacheprovider"]

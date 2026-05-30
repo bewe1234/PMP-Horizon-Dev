@@ -1,0 +1,67 @@
+# ─────────────────────────────────────────────
+#  PMP Horizon — .gitignore (Root Monorepo)
+# ─────────────────────────────────────────────
+
+# Environment files (JANGAN PERNAH di-commit)
+.env
+.env.local
+.env.*.local
+backend/.env
+frontend/.env
+backoffice/.env
+
+# ─── Python / Backend ────────────────────────
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+*.egg-info/
+dist/
+build/
+*.egg
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+htmlcov/
+.coverage
+coverage.xml
+*.log
+
+# Alembic — JANGAN ignore versions/
+# alembic/versions/  ← JANGAN tambahkan ini!
+celerybeat-schedule
+celerybeat.pid
+
+# ─── Node.js / Frontend & Backoffice ─────────
+node_modules/
+.next/
+out/
+.nuxt/
+dist/
+.cache/
+*.tsbuildinfo
+
+# Generated files (regenerate dengan make gen-types)
+frontend/src/types/api.d.ts
+backoffice/src/types/api.d.ts
+
+# ─── Docker ──────────────────────────────────
+# docker-compose.override.yml  ← boleh di-commit jika shared
+.docker/
+
+# ─── IDE ─────────────────────────────────────
+.vscode/settings.json
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# ─── Infra ───────────────────────────────────
+infra/nginx/certs/
+infra/postgres/data/
+
+# ─── Logs ────────────────────────────────────
+logs/
+*.log
